@@ -244,6 +244,68 @@ pub(crate) fn adb_reconnect_devices(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Probe a foreign ADB server TCP port (e.g. 5037) using `000chost:devices`.
+#[tauri::command(async)]
+pub(crate) fn adb_list_foreign_devices(port: Option<u16>) -> Vec<String> {
+    use std::io::{Read, Write};
+    use std::net::{SocketAddr, TcpStream};
+    let port = port.unwrap_or(5037);
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(350)) else {
+        return Vec::new();
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(350)));
+    if stream.write_all(b"000chost:devices").is_err() {
+        return Vec::new();
+    }
+    let mut header = [0u8; 4];
+    if stream.read_exact(&mut header).is_err() || &header != b"OKAY" {
+        return Vec::new();
+    }
+    let mut len_buf = [0u8; 4];
+    if stream.read_exact(&mut len_buf).is_err() {
+        return Vec::new();
+    }
+    let Ok(len) = usize::from_str_radix(&String::from_utf8_lossy(&len_buf), 16) else {
+        return Vec::new();
+    };
+    let mut body = vec![0u8; len.min(16_384)];
+    if stream.read_exact(&mut body).is_err() {
+        return Vec::new();
+    }
+    String::from_utf8_lossy(&body)
+        .lines()
+        .filter_map(|line| {
+            let mut parts = line.split_whitespace();
+            let serial = parts.next()?;
+            let state = parts.next()?;
+            (state == "device" || state == "unauthorized").then(|| serial.to_string())
+        })
+        .collect()
+}
+
+/// Stop an external ADB server on `foreign_port` and restart our active server.
+#[tauri::command(async)]
+pub(crate) fn adb_claim_from_foreign_server(
+    foreign_port: Option<u16>,
+    app: AppHandle,
+) -> Result<(), String> {
+    let adb = resolve_tool("adb", &app).ok_or(errors::ADB_MISSING)?;
+    let port_str = foreign_port.unwrap_or(5037).to_string();
+    let _ = hidden_command(&adb)
+        .env("ANDROID_ADB_SERVER_PORT", &port_str)
+        .arg("kill-server")
+        .output();
+    let start = hidden_command(&adb)
+        .arg("start-server")
+        .output()
+        .map_err(|e| errors::detail(errors::ADB_FAILED, e))?;
+    if !start.status.success() {
+        return Err(errors::detail(errors::ADB_FAILED, command_error(&start)));
+    }
+    Ok(())
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]

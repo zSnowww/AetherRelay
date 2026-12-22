@@ -81,3 +81,34 @@ pub(crate) fn stop_native_mapper(
     }
     engine::status_snapshot(None, &state, &app)
 }
+
+#[tauri::command(async)]
+pub(crate) fn open_mapper_overlay(app: AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("mapper-overlay") {
+        let _ = win.show();
+        let _ = win.set_focus();
+        return Ok(());
+    }
+    tauri::WebviewWindowBuilder::new(
+        &app,
+        "mapper-overlay",
+        tauri::WebviewUrl::App("/overlay.html".into()),
+    )
+    .title("Aether Mapper Overlay")
+    .transparent(true)
+    .decorations(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .inner_size(1280.0, 720.0)
+    .center()
+    .build()
+    .map_err(|e| crate::errors::detail(crate::errors::MAPPER_FAILED, e))?;
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub(crate) fn close_mapper_overlay(app: AppHandle) {
+    if let Some(win) = app.get_webview_window("mapper-overlay") {
+        let _ = win.close();
+    }
+}

@@ -5,7 +5,7 @@
 use crate::errors;
 use crate::mapper::{
     evdev::{self, RawInputEvent},
-    profile::{BindingKind, MapperProfile},
+    profile::{BindingKind, MacroStep, MapperProfile, DEFAULT_BALLISTIC_CURVE},
     protocol::{encode_inject_touch_event, PointerAllocator, TouchQueue, ACTION_DOWN, ACTION_MOVE, ACTION_UP},
 };
 use crate::tools::{hidden_command, resolve_tool};
@@ -42,6 +42,75 @@ pub(crate) struct NativeMapperStatus {
     pub(crate) permission_hint: Option<String>,
     pub(crate) miui_input_warning: bool,
     pub(crate) aim_locked: bool,
+    pub(crate) subpixel_scale: i32,
+}
+
+pub(crate) fn apply_ballistic_curve(delta: f32, curve: &[f32; 12]) -> f32 {
+    let mag = delta.abs();
+    if mag < 0.001 {
+        return 0.0;
+    }
+    // Map magnitude 1..24 raw counts smoothly across 12 curve segments.
+    let norm = ((mag - 1.0) / 23.0).clamp(0.0, 1.0) * 11.0;
+    let idx = norm.floor() as usize;
+    let frac = norm - idx as f32;
+    let mult = if idx >= 11 {
+        curve[11]
+    } else {
+        curve[idx] + (curve[idx + 1] - curve[idx]) * frac
+    };
+    delta * mult
+}
+
+fn spawn_macro_runner(
+    steps: Vec<MacroStep>,
+    screen_w: u16,
+    screen_h: u16,
+    subpixel_scale: i32,
+    q: Arc<TouchQueue>,
+    aim_locked: Arc<AtomicBool>,
+) {
+    thread::spawn(move || {
+        const MACRO_POINTER_ID: u64 = 14;
+        let mut last_x = screen_w as f32 * 0.5;
+        let mut last_y = screen_h as f32 * 0.5;
+        for step in steps {
+            match step.op.to_ascii_lowercase().as_str() {
+                "tap" => {
+                    let px = step.x.unwrap_or(0.5) * screen_w as f32;
+                    let py = step.y.unwrap_or(0.5) * screen_h as f32;
+                    q.push(encode_inject_touch_event(ACTION_DOWN, MACRO_POINTER_ID, px, py, screen_w, screen_h, subpixel_scale));
+                    thread::sleep(Duration::from_millis(step.wait_ms.unwrap_or(30) as u64));
+                    q.push(encode_inject_touch_event(ACTION_UP, MACRO_POINTER_ID, px, py, screen_w, screen_h, subpixel_scale));
+                    last_x = px;
+                    last_y = py;
+                }
+                "down" => {
+                    let px = step.x.unwrap_or(0.5) * screen_w as f32;
+                    let py = step.y.unwrap_or(0.5) * screen_h as f32;
+                    q.push(encode_inject_touch_event(ACTION_DOWN, MACRO_POINTER_ID, px, py, screen_w, screen_h, subpixel_scale));
+                    last_x = px;
+                    last_y = py;
+                }
+                "move" => {
+                    let px = step.x.unwrap_or(0.5) * screen_w as f32;
+                    let py = step.y.unwrap_or(0.5) * screen_h as f32;
+                    q.push(encode_inject_touch_event(ACTION_MOVE, MACRO_POINTER_ID, px, py, screen_w, screen_h, subpixel_scale));
+                    last_x = px;
+                    last_y = py;
+                }
+                "up" => {
+                    q.push(encode_inject_touch_event(ACTION_UP, MACRO_POINTER_ID, last_x, last_y, screen_w, screen_h, subpixel_scale));
+                }
+                "wait" => {
+                    thread::sleep(Duration::from_millis(step.wait_ms.unwrap_or(50) as u64));
+                }
+                "lockmouse" => aim_locked.store(true, Ordering::Relaxed),
+                "unlockmouse" => aim_locked.store(false, Ordering::Relaxed),
+                _ => {}
+            }
+        }
+    });
 }
 
 pub(crate) struct RunningMapper {
@@ -52,6 +121,7 @@ pub(crate) struct RunningMapper {
     pub(crate) screen_h: u16,
     pub(crate) poll_hz: u32,
     pub(crate) local_port: u16,
+    pub(crate) subpixel_scale: i32,
     pub(crate) stop: Arc<AtomicBool>,
     pub(crate) aim_locked: Arc<AtomicBool>,
     pub(crate) queue: Arc<TouchQueue>,
@@ -80,13 +150,27 @@ impl RunningMapper {
 #[derive(Default)]
 pub(crate) struct NativeMapperState(pub(crate) Mutex<Option<RunningMapper>>);
 
-fn resolve_scrcpy_server(app: &AppHandle) -> Option<PathBuf> {
+/// Resolves the scrcpy server JAR and its sub-pixel coordinate scale (`16` for
+/// a custom `scrcpy-server-mapper` build, `1` for stock `scrcpy-server`).
+fn resolve_scrcpy_server(app: &AppHandle) -> Option<(PathBuf, i32)> {
+    if let Ok(custom) = app
+        .path()
+        .resolve("tools/scrcpy-server-mapper", BaseDirectory::Resource)
+    {
+        if custom.is_file() {
+            return Some((custom, 16));
+        }
+    }
+    let dev_custom = PathBuf::from("src-tauri/tools/scrcpy-server-mapper");
+    if dev_custom.is_file() {
+        return Some((dev_custom, 16));
+    }
     if let Ok(bundled) = app
         .path()
         .resolve("tools/scrcpy-server", BaseDirectory::Resource)
     {
         if bundled.is_file() {
-            return Some(bundled);
+            return Some((bundled, 1));
         }
     }
     for path in [
@@ -96,7 +180,7 @@ fn resolve_scrcpy_server(app: &AppHandle) -> Option<PathBuf> {
     ] {
         let p = PathBuf::from(path);
         if p.is_file() {
-            return Some(p);
+            return Some((p, 1));
         }
     }
     None
@@ -192,10 +276,12 @@ pub(crate) fn status_snapshot(
                 permission_hint: ev.permission_hint,
                 miui_input_warning: miui_warning,
                 aim_locked: running.aim_locked.load(Ordering::Relaxed),
+                subpixel_scale: running.subpixel_scale,
             };
         }
     }
 
+    let detected_scale = resolve_scrcpy_server(app).map(|(_, s)| s).unwrap_or(1);
     NativeMapperStatus {
         running: false,
         serial: serial.map(str::to_string),
@@ -209,6 +295,7 @@ pub(crate) fn status_snapshot(
         permission_hint: ev.permission_hint,
         miui_input_warning: miui_warning,
         aim_locked: false,
+        subpixel_scale: detected_scale,
     }
 }
 
@@ -232,7 +319,7 @@ pub(crate) fn start_session(
 
     let adb = resolve_tool("adb", app).ok_or(errors::ADB_MISSING)?;
     let scrcpy = resolve_tool("scrcpy", app).ok_or(errors::SCRCPY_MISSING)?;
-    let server_jar = resolve_scrcpy_server(app)
+    let (server_jar, subpixel_scale) = resolve_scrcpy_server(app)
         .ok_or_else(|| errors::detail(errors::MAPPER_FAILED, "scrcpy-server not found"))?;
     let server_version = scrcpy_server_version(&scrcpy);
     let (screen_w, screen_h) = query_screen_size(&adb, &serial);
@@ -275,8 +362,9 @@ pub(crate) fn start_session(
         .parse()
         .map_err(|_| errors::detail(errors::MAPPER_FAILED, "Failed to parse adb forward port"))?;
 
+    let pf_arg = if subpixel_scale == 16 { " pf=16" } else { "" };
     let server_cmd = format!(
-        "CLASSPATH={REMOTE_SERVER_PATH} app_process / com.genymobile.scrcpy.Server {server_version} scid={scid} video=false audio=false control=true send_device_meta=false send_dummy_byte=true cleanup=false"
+        "CLASSPATH={REMOTE_SERVER_PATH} app_process / com.genymobile.scrcpy.Server {server_version} scid={scid} video=false audio=false control=true send_device_meta=false send_dummy_byte=true cleanup=false{pf_arg}"
     );
     let mut server_child = hidden_command(&adb)
         .args(["-s", &serial, "shell", &server_cmd])
@@ -339,6 +427,7 @@ pub(crate) fn start_session(
         let dy_cam = pending_dy.clone();
         let sens_x = profile.sensitivity_x;
         let sens_y = profile.sensitivity_y;
+        let curve = profile.ballistic_curve.unwrap_or(DEFAULT_BALLISTIC_CURVE);
         let poll_hz = profile.poll_hz.clamp(125, 1000);
         let period_ns = (1_000_000_000u64 / poll_hz as u64) as i64;
 
@@ -371,21 +460,21 @@ pub(crate) fn start_session(
                 if locked && !active {
                     cur_x = anchor_x;
                     cur_y = anchor_y;
-                    q_cam.push(encode_inject_touch_event(ACTION_DOWN, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, 1));
+                    q_cam.push(encode_inject_touch_event(ACTION_DOWN, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, subpixel_scale));
                     active = true;
                 } else if !locked && active {
-                    q_cam.push(encode_inject_touch_event(ACTION_UP, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, 1));
+                    q_cam.push(encode_inject_touch_event(ACTION_UP, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, subpixel_scale));
                     active = false;
                 } else if locked && active && (dx != 0 || dy != 0) {
-                    cur_x += dx as f32 * sens_x;
-                    cur_y += dy as f32 * sens_y;
+                    cur_x += apply_ballistic_curve(dx as f32, &curve) * sens_x;
+                    cur_y += apply_ballistic_curve(dy as f32, &curve) * sens_y;
                     if (cur_x - anchor_x).abs() > max_offset || (cur_y - anchor_y).abs() > max_offset {
-                        q_cam.push(encode_inject_touch_event(ACTION_UP, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, 1));
+                        q_cam.push(encode_inject_touch_event(ACTION_UP, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, subpixel_scale));
                         cur_x = anchor_x;
                         cur_y = anchor_y;
-                        q_cam.push(encode_inject_touch_event(ACTION_DOWN, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, 1));
+                        q_cam.push(encode_inject_touch_event(ACTION_DOWN, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, subpixel_scale));
                     } else {
-                        q_cam.push(encode_inject_touch_event(ACTION_MOVE, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, 1));
+                        q_cam.push(encode_inject_touch_event(ACTION_MOVE, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, subpixel_scale));
                     }
                 }
 
@@ -395,7 +484,7 @@ pub(crate) fn start_session(
                 thread::sleep(Duration::from_nanos(period_ns as u64));
             }
             if active {
-                q_cam.push(encode_inject_touch_event(ACTION_UP, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, 1));
+                q_cam.push(encode_inject_touch_event(ACTION_UP, AIM_POINTER_ID, cur_x, cur_y, screen_w, screen_h, subpixel_scale));
             }
         });
     }
@@ -494,23 +583,43 @@ pub(crate) fn start_session(
                     let px = b.x * screen_w as f32;
                     let py = b.y * screen_h as f32;
                     if pressed {
+                        if b.kind == BindingKind::Script {
+                            if let Some(steps) = b.macro_steps.clone() {
+                                spawn_macro_runner(steps, screen_w, screen_h, subpixel_scale, q_in.clone(), lock_in.clone());
+                            }
+                            continue;
+                        }
+                        if b.kind == BindingKind::Zoom {
+                            let r = b.radius.unwrap_or(0.08) * screen_h as f32;
+                            if let (Some(p1), Some(p2)) = (allocator.acquire(now), allocator.acquire(now)) {
+                                q_in.push(encode_inject_touch_event(ACTION_DOWN, p1, px - r * 0.3, py, screen_w, screen_h, subpixel_scale));
+                                q_in.push(encode_inject_touch_event(ACTION_DOWN, p2, px + r * 0.3, py, screen_w, screen_h, subpixel_scale));
+                                q_in.push(encode_inject_touch_event(ACTION_MOVE, p1, px - r, py, screen_w, screen_h, subpixel_scale));
+                                q_in.push(encode_inject_touch_event(ACTION_MOVE, p2, px + r, py, screen_w, screen_h, subpixel_scale));
+                                q_in.push(encode_inject_touch_event(ACTION_UP, p1, px - r, py, screen_w, screen_h, subpixel_scale));
+                                q_in.push(encode_inject_touch_event(ACTION_UP, p2, px + r, py, screen_w, screen_h, subpixel_scale));
+                                allocator.release(p1, now);
+                                allocator.release(p2, now);
+                            }
+                            continue;
+                        }
                         if active_keys.contains_key(&b.id) {
                             continue;
                         }
                         if let Some(pid) = allocator.acquire(now) {
-                            q_in.push(encode_inject_touch_event(ACTION_DOWN, pid, px, py, screen_w, screen_h, 1));
-                            if b.kind == BindingKind::Swipe {
-                                let tx = b.x2.unwrap_or(b.x) * screen_w as f32;
+                            q_in.push(encode_inject_touch_event(ACTION_DOWN, pid, px, py, screen_w, screen_h, subpixel_scale));
+                            if matches!(b.kind, BindingKind::Swipe | BindingKind::Rotate) {
+                                let tx = b.x2.unwrap_or(b.x + 0.08) * screen_w as f32;
                                 let ty = b.y2.unwrap_or(b.y) * screen_h as f32;
-                                q_in.push(encode_inject_touch_event(ACTION_MOVE, pid, tx, ty, screen_w, screen_h, 1));
-                                q_in.push(encode_inject_touch_event(ACTION_UP, pid, tx, ty, screen_w, screen_h, 1));
+                                q_in.push(encode_inject_touch_event(ACTION_MOVE, pid, tx, ty, screen_w, screen_h, subpixel_scale));
+                                q_in.push(encode_inject_touch_event(ACTION_UP, pid, tx, ty, screen_w, screen_h, subpixel_scale));
                                 allocator.release(pid, now);
                             } else {
                                 active_keys.insert(b.id.clone(), pid);
                             }
                         }
                     } else if let Some(pid) = active_keys.remove(&b.id) {
-                        q_in.push(encode_inject_touch_event(ACTION_UP, pid, px, py, screen_w, screen_h, 1));
+                        q_in.push(encode_inject_touch_event(ACTION_UP, pid, px, py, screen_w, screen_h, subpixel_scale));
                         allocator.release(pid, now);
                     }
                 }
@@ -532,6 +641,7 @@ pub(crate) fn start_session(
             screen_h,
             poll_hz: profile.poll_hz,
             local_port,
+            subpixel_scale,
             stop,
             aim_locked,
             queue,
@@ -541,4 +651,18 @@ pub(crate) fn start_session(
     }
 
     Ok(status_snapshot(Some(&serial), state, app))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ballistic_curve_scales_slow_and_fast_deltas() {
+        let slow = apply_ballistic_curve(1.0, &DEFAULT_BALLISTIC_CURVE);
+        let fast = apply_ballistic_curve(24.0, &DEFAULT_BALLISTIC_CURVE);
+        assert!(slow > 0.0 && slow < 1.0);
+        assert!(fast > 24.0);
+        assert_eq!(apply_ballistic_curve(-24.0, &DEFAULT_BALLISTIC_CURVE), -fast);
+    }
 }

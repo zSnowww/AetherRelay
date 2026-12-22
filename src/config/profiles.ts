@@ -17,6 +17,7 @@ export const DEFAULT_OPTIONS: MirrorOptions = {
   keyboardMode: "uhid",
   mouseMode: "uhid",
   gamepadEnabled: false,
+  dualProcessMode: false,
   virtualDisplayDpi: 0,
   launchPandaMousePro: false,
   launchAppPackage: "",

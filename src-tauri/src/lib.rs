@@ -91,6 +91,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             tools::check_environment,
             device::list_devices,
+            device::diagnose_usb_cable,
             keymapper::activate_apps,
             keymapper::deactivate_apps,
             keymapper::check_keymapper_status,
@@ -115,6 +116,8 @@ pub fn run() {
             wireless::adb_enable_tcpip,
             wireless::adb_restart_server,
             wireless::adb_reconnect_devices,
+            wireless::adb_list_foreign_devices,
+            wireless::adb_claim_from_foreign_server,
             tuning::get_tuning_state,
             tuning::set_animations_disabled,
             tuning::set_cached_freezer_enabled,
@@ -122,6 +125,9 @@ pub fn run() {
             tuning::compile_game_aot,
             tuning::set_background_restricted,
             tuning::revert_all_tuning,
+            tuning::set_temp_resolution,
+            tuning::confirm_temp_resolution,
+            tuning::reset_temp_resolution,
             mapper::mapper_status,
             mapper::mapper_list_profiles,
             mapper::mapper_save_profile,
@@ -129,12 +135,15 @@ pub fn run() {
             mapper::mapper_import_bluestacks,
             mapper::start_native_mapper,
             mapper::stop_native_mapper,
+            mapper::open_mapper_overlay,
+            mapper::close_mapper_overlay,
             diagnostics::get_session_diagnostics,
             diagnostics::get_session_samples,
             diagnostics::mark_stutter,
             diagnostics::get_stutter_bookmarks,
             diagnostics::export_diagnostics_json,
             diagnostics::set_diagnostics_probes,
+            diagnostics::probe_surfaceflinger_fps,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Aether Gaming Desktop")

@@ -204,6 +204,17 @@ export function SettingsPanel({ options, setOptions, onOpenTransparency, onNotif
             <i />
           </label>
         )}
+        {!isNativeMode && (
+          <label className="toggle-row">
+            Dual-process input window (--no-control)
+            <input
+              type="checkbox"
+              checked={Boolean(options.dualProcessMode)}
+              onChange={(e) => updateOption('dualProcessMode', e.target.checked)}
+            />
+            <i />
+          </label>
+        )}
       </div>
 
       {isNativeMode && (

@@ -16,6 +16,24 @@ pub(crate) enum BindingKind {
     Aim,
     Swipe,
     Repeat,
+    Zoom,
+    Rotate,
+    Scroll,
+    Radial,
+    Script,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct MacroStep {
+    /// "tap" | "down" | "move" | "up" | "wait" | "lockmouse" | "unlockmouse"
+    pub(crate) op: String,
+    #[serde(default)]
+    pub(crate) x: Option<f32>,
+    #[serde(default)]
+    pub(crate) y: Option<f32>,
+    #[serde(default)]
+    pub(crate) wait_ms: Option<u32>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -48,7 +66,14 @@ pub(crate) struct KeyBinding {
     pub(crate) interval_ms: Option<u32>,
     #[serde(default)]
     pub(crate) duration_ms: Option<u32>,
+    #[serde(default)]
+    pub(crate) macro_steps: Option<Vec<MacroStep>>,
 }
+
+/// Default 12-segment ballistic mouse acceleration curve (slow=precise, fast=flick).
+pub(crate) const DEFAULT_BALLISTIC_CURVE: [f32; 12] = [
+    0.55, 0.65, 0.78, 0.90, 1.00, 1.12, 1.25, 1.40, 1.56, 1.72, 1.88, 2.05,
+];
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -59,6 +84,8 @@ pub(crate) struct MapperProfile {
     pub(crate) sensitivity_x: f32,
     pub(crate) sensitivity_y: f32,
     pub(crate) poll_hz: u32,
+    #[serde(default)]
+    pub(crate) ballistic_curve: Option<[f32; 12]>,
     pub(crate) bindings: Vec<KeyBinding>,
 }
 
@@ -89,6 +116,7 @@ pub(crate) fn default_freefire_profile() -> MapperProfile {
         sensitivity_x: 1.0,
         sensitivity_y: 0.85,
         poll_hz: 500,
+        ballistic_curve: Some(DEFAULT_BALLISTIC_CURVE),
         bindings: vec![
             KeyBinding {
                 id: "joy-wasd".into(),
@@ -106,6 +134,7 @@ pub(crate) fn default_freefire_profile() -> MapperProfile {
                 key_right: Some("D".into()),
                 interval_ms: None,
                 duration_ms: None,
+                macro_steps: None,
             },
             KeyBinding {
                 id: "aim-cam".into(),
@@ -123,6 +152,7 @@ pub(crate) fn default_freefire_profile() -> MapperProfile {
                 key_right: None,
                 interval_ms: None,
                 duration_ms: None,
+                macro_steps: None,
             },
             KeyBinding {
                 id: "fire".into(),
@@ -140,6 +170,7 @@ pub(crate) fn default_freefire_profile() -> MapperProfile {
                 key_right: None,
                 interval_ms: None,
                 duration_ms: None,
+                macro_steps: None,
             },
             KeyBinding {
                 id: "scope".into(),
@@ -157,6 +188,7 @@ pub(crate) fn default_freefire_profile() -> MapperProfile {
                 key_right: None,
                 interval_ms: None,
                 duration_ms: None,
+                macro_steps: None,
             },
             KeyBinding {
                 id: "jump".into(),
@@ -174,6 +206,7 @@ pub(crate) fn default_freefire_profile() -> MapperProfile {
                 key_right: None,
                 interval_ms: None,
                 duration_ms: None,
+                macro_steps: None,
             },
             KeyBinding {
                 id: "crouch".into(),
@@ -191,6 +224,7 @@ pub(crate) fn default_freefire_profile() -> MapperProfile {
                 key_right: None,
                 interval_ms: None,
                 duration_ms: None,
+                macro_steps: None,
             },
             KeyBinding {
                 id: "reload".into(),
@@ -208,6 +242,7 @@ pub(crate) fn default_freefire_profile() -> MapperProfile {
                 key_right: None,
                 interval_ms: None,
                 duration_ms: None,
+                macro_steps: None,
             },
             KeyBinding {
                 id: "sprint".into(),
@@ -225,6 +260,7 @@ pub(crate) fn default_freefire_profile() -> MapperProfile {
                 key_right: None,
                 interval_ms: None,
                 duration_ms: None,
+                macro_steps: None,
             },
         ],
     }
@@ -396,6 +432,7 @@ pub(crate) fn parse_bluestacks_cfg(raw_json: &str, name: Option<&str>) -> Result
                     key_right: None,
                     interval_ms: if ctrl_type == "TapRepeat" { Some(80) } else { None },
                     duration_ms: None,
+                    macro_steps: None,
                 });
             }
             "Dpad" => {
@@ -421,6 +458,7 @@ pub(crate) fn parse_bluestacks_cfg(raw_json: &str, name: Option<&str>) -> Result
                     key_right: Some(normalize_bluestacks_key(ctrl.get("KeyRight").and_then(|v| v.as_str()).unwrap_or("D"))),
                     interval_ms: None,
                     duration_ms: None,
+                    macro_steps: None,
                 });
             }
             "Pan" => {
@@ -450,6 +488,7 @@ pub(crate) fn parse_bluestacks_cfg(raw_json: &str, name: Option<&str>) -> Result
                     key_right: None,
                     interval_ms: None,
                     duration_ms: None,
+                    macro_steps: None,
                 });
             }
             _ => {}
@@ -470,6 +509,7 @@ pub(crate) fn parse_bluestacks_cfg(raw_json: &str, name: Option<&str>) -> Result
         sensitivity_x: sens_x,
         sensitivity_y: sens_y,
         poll_hz: 500,
+        ballistic_curve: Some(DEFAULT_BALLISTIC_CURVE),
         bindings,
     })
 }

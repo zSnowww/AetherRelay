@@ -89,6 +89,8 @@ pub(crate) struct MirrorOptions {
     #[serde(default)]
     pub(crate) gamepad_enabled: bool,
     #[serde(default)]
+    pub(crate) dual_process_mode: bool,
+    #[serde(default)]
     pub(crate) virtual_display_dpi: Option<u32>,
     #[serde(default)]
     pub(crate) audio_codec: Option<String>,

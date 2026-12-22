@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Smartphone, RefreshCw, Wifi, RotateCw } from 'lucide-react';
-import type { Device } from '../types';
+import { desktopApi } from '../api';
+import type { Device, UsbHealthStatus } from '../types';
 
 interface DeviceListProps {
   devices: Device[];
@@ -27,6 +28,14 @@ export function DeviceList({
   showHelp,
   t,
 }: DeviceListProps) {
+  const [usbHealth, setUsbHealth] = useState<UsbHealthStatus | null>(null);
+  useEffect(() => {
+    if (!showHelp) {
+      setUsbHealth(null);
+      return;
+    }
+    void desktopApi.diagnoseUsbCable().then(setUsbHealth).catch(() => setUsbHealth(null));
+  }, [showHelp]);
   const usable = devices.filter(d => d.state === 'device');
 
   return (
@@ -85,6 +94,11 @@ export function DeviceList({
             <li>{t('connectDeviceStep4')}</li>
           </ol>
           <p>{t('connectDeviceTip')}</p>
+          {usbHealth?.supported && usbHealth.chargeOnlySuspected && (
+            <p style={{ color: '#fde68a', marginTop: 6 }}>
+              No ADB USB interface detected (ff/42/01). Check for a charge-only cable or enable USB debugging.
+            </p>
+          )}
           {onRestartAdb && (
             <button
               type="button"

@@ -22,6 +22,7 @@ export type MirrorOptions = {
   keyboardMode?: InputBackendMode;
   mouseMode?: InputBackendMode;
   gamepadEnabled?: boolean;
+  dualProcessMode?: boolean;
   virtualDisplayDpi?: number;
   shortcutMod?: string;
   virtualDisplay: boolean;
@@ -257,4 +258,19 @@ export type NativeMapperStatus = {
   permissionHint: string | null;
   miuiInputWarning: boolean;
   aimLocked: boolean;
+  subpixelScale?: number;
+};
+
+export type UsbHealthStatus = {
+  supported: boolean;
+  hasAdbInterface: boolean;
+  chargeOnlySuspected: boolean;
+  adbInterfaceCount: number;
+};
+
+export type SurfaceFlingerFps = {
+  layer: string;
+  avgFps: number;
+  p1Fps: number;
+  p5Fps: number;
 };

@@ -430,6 +430,80 @@ pub(crate) fn revert_all_tuning(serial: String, app: AppHandle) -> Result<Tuning
     Ok(ledger_to_state(&serial, &remaining))
 }
 
+const GUARDA_SCRIPT_PATH: &str = "/data/local/tmp/aether_guarda.sh";
+const GUARDA_HB_PATH: &str = "/data/local/tmp/aether_guarda.hb";
+
+/// Apply a temporary `wm size` / `wm density` override guarded by an autonomous
+/// watchdog script on the device that resets both after 15 s without confirmation.
+#[tauri::command(async)]
+pub(crate) fn set_temp_resolution(
+    serial: String,
+    width: u32,
+    height: u32,
+    density: Option<u32>,
+    app: AppHandle,
+) -> Result<(), String> {
+    if serial.trim().is_empty() {
+        return Err(errors::NO_DEVICE.into());
+    }
+    if !(480..=4096).contains(&width) || !(480..=4096).contains(&height) {
+        return Err(errors::detail(errors::INVALID_INPUT, "resolution out of range"));
+    }
+    if let Some(d) = density {
+        if !(120..=640).contains(&d) {
+            return Err(errors::detail(errors::INVALID_INPUT, "density out of range"));
+        }
+    }
+    let adb = resolve_tool("adb", &app).ok_or(errors::ADB_MISSING)?;
+    let script = format!(
+        "echo ok > {GUARDA_HB_PATH}\n\
+         START=$(stat -c %Y {GUARDA_HB_PATH} 2>/dev/null || echo 0)\n\
+         i=0\n\
+         while [ $i -lt 15 ]; do\n\
+           sleep 1\n\
+           [ -f {GUARDA_HB_PATH} ] || exit 0\n\
+           NOW=$(stat -c %Y {GUARDA_HB_PATH} 2>/dev/null || echo 0)\n\
+           if [ \"$NOW\" != \"$START\" ]; then exit 0; fi\n\
+           i=$((i+1))\n\
+         done\n\
+         wm size reset\n\
+         wm density reset\n\
+         rm -f {GUARDA_HB_PATH} {GUARDA_SCRIPT_PATH}\n\
+         cmd notification post -S bigtext -t 'Aether Relay' aether_guarda 'Resolution reverted automatically' 2>/dev/null || true\n"
+    );
+    let setup_cmd = format!(
+        "cat <<'EOF' > {GUARDA_SCRIPT_PATH}\n{script}EOF\nchmod 700 {GUARDA_SCRIPT_PATH}\nsetsid nohup sh {GUARDA_SCRIPT_PATH} >/dev/null 2>&1 &"
+    );
+    adb_shell(&adb, &serial, &[&setup_cmd])?;
+    adb_shell(&adb, &serial, &["wm", "size", &format!("{width}x{height}")])?;
+    if let Some(d) = density {
+        adb_shell(&adb, &serial, &["wm", "density", &d.to_string()])?;
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub(crate) fn confirm_temp_resolution(serial: String, app: AppHandle) -> Result<(), String> {
+    if serial.trim().is_empty() {
+        return Err(errors::NO_DEVICE.into());
+    }
+    let adb = resolve_tool("adb", &app).ok_or(errors::ADB_MISSING)?;
+    adb_shell(&adb, &serial, &["rm", "-f", GUARDA_HB_PATH, GUARDA_SCRIPT_PATH])?;
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub(crate) fn reset_temp_resolution(serial: String, app: AppHandle) -> Result<(), String> {
+    if serial.trim().is_empty() {
+        return Err(errors::NO_DEVICE.into());
+    }
+    let adb = resolve_tool("adb", &app).ok_or(errors::ADB_MISSING)?;
+    let _ = adb_shell(&adb, &serial, &["rm", "-f", GUARDA_HB_PATH, GUARDA_SCRIPT_PATH]);
+    adb_shell(&adb, &serial, &["wm", "size", "reset"])?;
+    adb_shell(&adb, &serial, &["wm", "density", "reset"])?;
+    Ok(())
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]

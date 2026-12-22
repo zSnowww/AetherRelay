@@ -1012,11 +1012,115 @@ pub(crate) fn export_diagnostics_json(
     Ok(redact_string(&raw_json, &tracker.device_serial))
 }
 
+#[derive(serde::Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SurfaceFlingerFps {
+    pub(crate) layer: String,
+    pub(crate) avg_fps: u32,
+    pub(crate) p1_fps: u32,
+    pub(crate) p5_fps: u32,
+}
+
+/// Parses `dumpsys SurfaceFlinger --latency` preferring column 2 (`actualPresentTime`)
+/// and falling back to column 3 (`frameReadyTime`) when presentation time is stuck
+/// (observed on Honor MagicOS devices during game mirroring).
+pub(crate) fn parse_surfaceflinger_fps(stdout: &str) -> Option<(u32, u32, u32)> {
+    let lines: Vec<&str> = stdout.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    if lines.len() < 4 {
+        return None;
+    }
+    let collect_col = |col: usize| -> Vec<u64> {
+        let mut ts: Vec<u64> = lines[1..]
+            .iter()
+            .filter_map(|line| {
+                let parts: Vec<&str> = line.split_whitespace().collect();
+                let val = parts.get(col)?.parse::<u64>().ok()?;
+                (val > 0 && val < (1u64 << 60)).then_some(val)
+            })
+            .collect();
+        ts.sort_unstable();
+        ts.dedup();
+        ts
+    };
+
+    let mut ts = collect_col(1);
+    if ts.len() < 3 {
+        ts = collect_col(2);
+    }
+    if ts.len() < 3 {
+        return None;
+    }
+    let mut diffs_ms: Vec<f64> = ts
+        .windows(2)
+        .filter_map(|w| {
+            let d = w[1].saturating_sub(w[0]) as f64 / 1_000_000.0;
+            (d > 1.0 && d < 1000.0).then_some(d)
+        })
+        .collect();
+    if diffs_ms.len() < 2 {
+        return None;
+    }
+    let span_s = (ts[ts.len() - 1].saturating_sub(ts[0])) as f64 / 1_000_000_000.0;
+    if span_s <= 0.0 {
+        return None;
+    }
+    let avg_fps = ((ts.len() - 1) as f64 / span_s).round() as u32;
+    diffs_ms.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let p99_ms = diffs_ms[((diffs_ms.len() - 1) as f64 * 0.99).floor() as usize];
+    let p95_ms = diffs_ms[((diffs_ms.len() - 1) as f64 * 0.95).floor() as usize];
+    let p1_fps = (1000.0 / p99_ms.max(1.0)).round() as u32;
+    let p5_fps = (1000.0 / p95_ms.max(1.0)).round() as u32;
+    Some((avg_fps, p1_fps, p5_fps))
+}
+
+#[tauri::command(async)]
+pub(crate) fn probe_surfaceflinger_fps(
+    serial: String,
+    app: tauri::AppHandle,
+) -> Result<Option<SurfaceFlingerFps>, String> {
+    if serial.trim().is_empty() {
+        return Err(errors::NO_DEVICE.into());
+    }
+    let adb = crate::tools::resolve_tool("adb", &app).ok_or(errors::ADB_MISSING)?;
+    let list_out = hidden_command(&adb)
+        .args(["-s", &serial, "shell", "dumpsys SurfaceFlinger --list | grep -i '(BLAST)#' | tail -n 1"])
+        .output()
+        .map_err(|e| errors::detail(errors::ADB_FAILED, e))?;
+    let layer = String::from_utf8_lossy(&list_out.stdout).trim().to_string();
+    if layer.is_empty() {
+        return Ok(None);
+    }
+    let lat_out = hidden_command(&adb)
+        .args(["-s", &serial, "shell", &format!("dumpsys SurfaceFlinger --latency '{layer}'")])
+        .output()
+        .map_err(|e| errors::detail(errors::ADB_FAILED, e))?;
+    let parsed = parse_surfaceflinger_fps(&String::from_utf8_lossy(&lat_out.stdout));
+    Ok(parsed.map(|(avg_fps, p1_fps, p5_fps)| SurfaceFlingerFps {
+        layer,
+        avg_fps,
+        p1_fps,
+        p5_fps,
+    }))
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parse_surfaceflinger_fps_falls_back_to_frame_ready_time() {
+        let mut raw = String::from("16666666\n");
+        for i in 0..10u64 {
+            let ready = 1_000_000_000 + i * 16_666_666;
+            raw.push_str(&format!("{ready}\t900000000\t{ready}\n"));
+        }
+        let (avg, p1, p5) = parse_surfaceflinger_fps(&raw).expect("should parse col 3 fallback");
+        assert!((58..=62).contains(&avg), "avg={avg}");
+        assert!((58..=62).contains(&p1), "p1={p1}");
+        assert!((58..=62).contains(&p5), "p5={p5}");
+    }
 
     #[test]
     fn parse_battery_temp_works() {

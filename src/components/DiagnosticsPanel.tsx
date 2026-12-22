@@ -22,10 +22,28 @@ interface DiagnosticsPanelProps {
   onNotify?: (toast: Omit<ToastNotification, "id">) => void;
 }
 
-export function DiagnosticsPanel({ t, options, setOptions, mirrorRunning, onNotify }: DiagnosticsPanelProps) {
+export function DiagnosticsPanel({ t, selectedSerial, options, setOptions, mirrorRunning, onNotify }: DiagnosticsPanelProps) {
   const { session, bookmarks, logs, refresh, clearLogs, latencyHistory, stutterMarkIndices } = useDiagnosticsData();
   const [isMarking, setIsMarking] = useState(false);
   const [copiedExport, setCopiedExport] = useState(false);
+  const [sfFps, setSfFps] = useState<{ avgFps: number; p1Fps: number; p5Fps: number } | null>(null);
+
+  const handleProbeSfFps = useCallback(async () => {
+    if (!selectedSerial) return;
+    try {
+      const res = await desktopApi.probeSurfaceFlingerFps(selectedSerial);
+      if (res) {
+        setSfFps(res);
+        onNotify?.({
+          type: "info",
+          tag: "SURFACEFLINGER",
+          message: `Avg ${res.avgFps} FPS (P1 ${res.p1Fps} / P5 ${res.p5Fps})`,
+        });
+      }
+    } catch (e) {
+      onNotify?.({ type: "error", tag: "ERROR", message: describeBackendError(t, e) });
+    }
+  }, [selectedSerial, onNotify, t]);
 
   const handleMarkStutter = useCallback(async () => {
     setIsMarking(true);
@@ -92,6 +110,15 @@ export function DiagnosticsPanel({ t, options, setOptions, mirrorRunning, onNoti
             <AlertCircle size={17} />
             <span>{t("markStutterButton")}</span>
             <kbd>Ctrl+Shift+S</kbd>
+          </button>
+
+          <button
+            type="button"
+            className="secondary"
+            disabled={!selectedSerial}
+            onClick={() => void handleProbeSfFps()}
+          >
+            <span>{sfFps ? `SF ${sfFps.avgFps} FPS (P1 ${sfFps.p1Fps})` : "Probe SF FPS"}</span>
           </button>
 
           <button

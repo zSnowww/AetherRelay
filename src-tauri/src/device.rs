@@ -159,6 +159,53 @@ pub(crate) fn list_devices(app: AppHandle) -> Result<Vec<Device>, String> {
         .collect())
 }
 
+#[derive(serde::Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct UsbHealthStatus {
+    pub(crate) supported: bool,
+    pub(crate) has_adb_interface: bool,
+    pub(crate) charge_only_suspected: bool,
+    pub(crate) adb_interface_count: usize,
+}
+
+#[tauri::command(async)]
+pub(crate) fn diagnose_usb_cable() -> UsbHealthStatus {
+    #[cfg(target_os = "linux")]
+    {
+        use std::fs;
+        let mut adb_count = 0usize;
+        if let Ok(entries) = fs::read_dir("/sys/bus/usb/devices") {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                let cls = fs::read_to_string(p.join("bInterfaceClass")).unwrap_or_default();
+                let sub = fs::read_to_string(p.join("bInterfaceSubClass")).unwrap_or_default();
+                let proto = fs::read_to_string(p.join("bInterfaceProtocol")).unwrap_or_default();
+                if cls.trim().eq_ignore_ascii_case("ff")
+                    && sub.trim() == "42"
+                    && proto.trim() == "01"
+                {
+                    adb_count += 1;
+                }
+            }
+        }
+        UsbHealthStatus {
+            supported: true,
+            has_adb_interface: adb_count > 0,
+            charge_only_suspected: adb_count == 0,
+            adb_interface_count: adb_count,
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        UsbHealthStatus {
+            supported: false,
+            has_adb_interface: false,
+            charge_only_suspected: false,
+            adb_interface_count: 0,
+        }
+    }
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]

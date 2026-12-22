@@ -16,8 +16,10 @@ import type {
   SessionDiagnostics,
   SessionSample,
   StutterBookmark,
+  SurfaceFlingerFps,
   SystemStats,
   TuningState,
+  UsbHealthStatus,
   VideoEncoderInfo,
 } from "./types";
 
@@ -90,6 +92,16 @@ export const desktopApi = {
   startNativeMapper: (serial: string, profileId: string, grabInput = false) =>
     invokeDesktop<NativeMapperStatus>("start_native_mapper", { serial, profileId, grabInput }),
   stopNativeMapper: () => invokeDesktop<NativeMapperStatus>("stop_native_mapper"),
+  openMapperOverlay: () => invokeDesktop<void>("open_mapper_overlay"),
+  closeMapperOverlay: () => invokeDesktop<void>("close_mapper_overlay"),
+  diagnoseUsbCable: () => invokeDesktop<UsbHealthStatus>("diagnose_usb_cable"),
+  listForeignAdbDevices: (port = 5037) => invokeDesktop<string[]>("adb_list_foreign_devices", { port }),
+  claimFromForeignAdb: (foreignPort = 5037) => invokeDesktop<void>("adb_claim_from_foreign_server", { foreignPort }),
+  setTempResolution: (serial: string, width: number, height: number, density?: number) =>
+    invokeDesktop<void>("set_temp_resolution", { serial, width, height, density: density ?? null }),
+  confirmTempResolution: (serial: string) => invokeDesktop<void>("confirm_temp_resolution", { serial }),
+  resetTempResolution: (serial: string) => invokeDesktop<void>("reset_temp_resolution", { serial }),
+  probeSurfaceFlingerFps: (serial: string) => invokeDesktop<SurfaceFlingerFps | null>("probe_surfaceflinger_fps", { serial }),
 };
 
 export function onStutterMarked(callback: () => void): Promise<UnlistenFn> {

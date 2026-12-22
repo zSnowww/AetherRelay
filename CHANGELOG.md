@@ -17,6 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Hardware Encoder Picker & Input Backends**: Added `list_video_encoders` (`scrcpy --list-encoders`), `--video-encoder`, selectable `--keyboard` / `--mouse` backends (`uhid`, `sdk`, `aoa`, `disabled`), `--gamepad=uhid`, and configurable `--new-display` DPI (`160`, `240`, `320`) with target app package field.
 - **Reversible Android Tuning Ledger**: Added `src-tauri/src/tuning.rs` and `AndroidTuningCard` persisting prior device settings in `tuning-ledger.json` for 1-click revert (`window/transition/animator` scales, `cached_apps_freezer`, Android 12+ `cmd game mode performance`, `am set-standby-bucket active`, Doze whitelist, `RUN_ANY_IN_BACKGROUND deny`, plus `cmd package compile -m speed -f`).
 - **Native Desktop Keymapper (Phase 3)**: Added `src-tauri/src/mapper/` (`protocol.rs`, `profile.rs`, `evdev.rs`, `engine.rs`) with 32-byte `INJECT_TOUCH_EVENT` encoding, 100 ms pointer slot reuse cooldown, in-place coalescing `ACTION_MOVE` queue, raw Linux `evdev` reader ignoring autorepeat (`EV_KEY value == 2`), high-frequency camera thread (`clock_nanosleep` + `PR_SET_TIMERSLACK`), MIUI/HyperOS `persist.security.adbinput` detection, BlueStacks `.cfg` importer, and `NativeMapperPanel` coexisting as the third mode (`external` / `direct` / `native`).
+- **Phase 4 Parity Pack (9 Improvements)**:
+  - Sub-pixel `pf=16` server detection (`tools/scrcpy-server-mapper`) plus reproducible builder script `scripts/build-scrcpy-mapper.sh`.
+  - 12-segment ballistic mouse acceleration curve, compound gestures (`zoom`, `rotate`, `scroll`, `radial`), and threaded `script` macro runner.
+  - Transparent drag-and-drop keymapper overlay window (`/overlay`, `open_mapper_overlay` / `close_mapper_overlay`).
+  - Foreign ADB server probe (`000chost:devices`) and claim helper (`adb_list_foreign_devices`, `adb_claim_from_foreign_server`).
+  - Linux sysfs USB charge-only detector (`diagnose_usb_cable`, `ff/42/01`).
+  - Autonomous resolution watchdog (`aether_guarda.sh`, 15 s heartbeat auto-reset via `set_temp_resolution` / `confirm_temp_resolution` / `reset_temp_resolution`).
+  - Experimental dual-process input mode (`--no-control` video + `256x192 --no-video --no-audio` input window).
+  - Windows Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) and virtual display activity auto-launch + center tap focus.
+  - `SurfaceFlinger --latency` FPS fallback (`probe_surfaceflinger_fps`, using `frameReadyTime` column 3 when presentation timestamps are stuck) and Android 15 `cmd game list-modes` fix in `tuning.rs`.
 
 ### Changed
 - **Graceful scrcpy Shutdown & Anti-Orphan Supervision**: On Unix, stopping the mirror now sends `SIGTERM` with an 800 ms wait before falling back to `SIGKILL` (also invoked on app exit), wraps Linux stdout with `stdbuf -oL` when available for line-buffered telemetry, and sets `PR_SET_PDEATHSIG` to prevent orphan processes.

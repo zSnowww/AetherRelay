@@ -22,6 +22,7 @@ use tauri::{path::BaseDirectory, AppHandle, Manager, State};
 
 pub(crate) struct RunningMirror {
     pub(crate) child: Child,
+    pub(crate) input_child: Option<Child>,
     pub(crate) serial: String,
 }
 
@@ -201,10 +202,71 @@ fn stop_child_gracefully(child: &mut Child) -> Result<(), std::io::Error> {
     Ok(())
 }
 
+#[cfg(windows)]
+fn attach_kill_on_close_job(child: &Child) {
+    use std::os::windows::io::AsRawHandle;
+    #[repr(C)]
+    struct BasicLimitInfo {
+        per_process_user_time_limit: i64,
+        per_job_user_time_limit: i64,
+        limit_flags: u32,
+        minimum_working_set_size: usize,
+        maximum_working_set_size: usize,
+        active_process_limit: u32,
+        affinity: usize,
+        priority_class: u32,
+        scheduling_class: u32,
+    }
+    #[repr(C)]
+    struct IoCounters {
+        _fields: [u64; 6],
+    }
+    #[repr(C)]
+    struct ExtendedLimitInfo {
+        basic: BasicLimitInfo,
+        io: IoCounters,
+        process_memory_limit: usize,
+        job_memory_limit: usize,
+        peak_process_memory_used: usize,
+        peak_job_memory_used: usize,
+    }
+    const JOB_OBJECT_EXTENDED_LIMIT_INFORMATION: i32 = 9;
+    const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x2000;
+    extern "system" {
+        fn CreateJobObjectW(attrs: *const core::ffi::c_void, name: *const u16) -> isize;
+        fn SetInformationJobObject(
+            job: isize,
+            class: i32,
+            info: *const core::ffi::c_void,
+            len: u32,
+        ) -> i32;
+        fn AssignProcessToJobObject(job: isize, process: isize) -> i32;
+    }
+    unsafe {
+        let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+        if job != 0 {
+            let mut info: ExtendedLimitInfo = std::mem::zeroed();
+            info.basic.limit_flags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            SetInformationJobObject(
+                job,
+                JOB_OBJECT_EXTENDED_LIMIT_INFORMATION,
+                &info as *const _ as *const core::ffi::c_void,
+                std::mem::size_of::<ExtendedLimitInfo>() as u32,
+            );
+            AssignProcessToJobObject(job, child.as_raw_handle() as isize);
+            // Intentionally keep the job handle open for the app's lifetime so the
+            // OS closes it and terminates scrcpy if aether-relay exits unexpectedly.
+        }
+    }
+}
+
 pub(crate) fn stop_mirror_on_exit(app: &AppHandle) {
     if let Some(process) = app.try_state::<MirrorProcess>() {
         if let Ok(mut guard) = process.0.lock() {
             if let Some(mut running) = guard.take() {
+                if let Some(mut ic) = running.input_child.take() {
+                    let _ = stop_child_gracefully(&mut ic);
+                }
                 let _ = stop_child_gracefully(&mut running.child);
             }
         }
@@ -376,12 +438,13 @@ pub(crate) fn start_mirror(
     }
 
     let is_native_mode = options.mapping_mode.as_deref() == Some("native");
-    let keyboard_mode = if is_native_mode {
+    let use_dual = options.dual_process_mode && !is_native_mode;
+    let keyboard_mode = if is_native_mode || use_dual {
         "disabled"
     } else {
         normalize_input_mode(options.keyboard_mode.as_deref())
     };
-    let mouse_mode = if is_native_mode {
+    let mouse_mode = if is_native_mode || use_dual {
         "disabled"
     } else {
         normalize_input_mode(options.mouse_mode.as_deref())
@@ -402,7 +465,10 @@ pub(crate) fn start_mirror(
         "--window-title".to_string(),
         "Aether Mirror".to_string(),
     ];
-    if options.gamepad_enabled {
+    if use_dual {
+        arguments.push("--no-control".to_string());
+    }
+    if options.gamepad_enabled && !use_dual {
         arguments.push("--gamepad=uhid".to_string());
     }
 
@@ -567,6 +633,53 @@ pub(crate) fn start_mirror(
         .spawn()
         .map_err(|e| errors::detail(errors::MIRROR_START, e))?;
 
+    #[cfg(windows)]
+    attach_kill_on_close_job(&child);
+
+    // Dual-process experimental input window (256x192, --no-video --no-audio).
+    let input_child = if use_dual {
+        let kb = normalize_input_mode(options.keyboard_mode.as_deref());
+        let ms = normalize_input_mode(options.mouse_mode.as_deref());
+        let mut icmd = hidden_command(&scrcpy);
+        icmd.args([
+            "--serial",
+            &options.serial,
+            "--no-video",
+            "--no-audio",
+            "--always-on-top",
+            "--window-title",
+            "Aether Input",
+            "--window-width",
+            "256",
+            "--window-height",
+            "192",
+            &format!("--keyboard={kb}"),
+            &format!("--mouse={ms}"),
+            "--mouse-bind=++++:++++",
+        ]);
+        if options.gamepad_enabled {
+            icmd.arg("--gamepad=uhid");
+        }
+        icmd.env("ADB", &adb);
+        #[cfg(not(windows))]
+        if let Ok(server) = app
+            .path()
+            .resolve("tools/scrcpy-server", BaseDirectory::Resource)
+        {
+            if server.is_file() {
+                icmd.env("SCRCPY_SERVER_PATH", server);
+            }
+        }
+        let spawned = icmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().ok();
+        #[cfg(windows)]
+        if let Some(ref c) = spawned {
+            attach_kill_on_close_job(c);
+        }
+        spawned
+    } else {
+        None
+    };
+
     // Reset telemetry
     let telemetry_arc = telemetry.0.clone();
     if let Ok(mut t) = telemetry_arc.lock() {
@@ -600,14 +713,58 @@ pub(crate) fn start_mirror(
     // Start background probe coordinator
     start_telemetry_worker(tracker.clone(), adb.to_string_lossy().to_string());
 
-    // ── Thread A: Drain stdout ────────────────────────────────────────────────
+    // ── Thread A: Drain stdout (+ virtual display auto-focus) ────────────────
+    let vd_focus_pkg = if options.virtual_display {
+        options
+            .launch_app_package
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+    } else {
+        None
+    };
+    let vd_adb = adb.clone();
+    let vd_serial = options.serial.clone();
+    let vd_w = options.max_size;
+    let vd_h = options.max_size.saturating_mul(9) / 16;
+
     if let Some(stdout) = child.stdout.take() {
         let t_inner = telemetry_arc.clone();
         let tracker_stdout = tracker.clone();
+        let mut focus_launched = false;
         thread::spawn(move || {
             for line in BufReader::new(stdout).lines().map_while(Result::ok) {
                 let elapsed = tracker_stdout.elapsed_ms();
                 parse_scrcpy_stream_line(&line, elapsed, &tracker_stdout, &t_inner);
+                if !focus_launched {
+                    if let (Some(ref pkg), Some((_, rest))) = (&vd_focus_pkg, line.split_once("(id=")) {
+                        if let Some(id_str) = rest.split(')').next() {
+                            if let Ok(display_id) = id_str.trim().parse::<u32>() {
+                                focus_launched = true;
+                                let adb_p = vd_adb.clone();
+                                let ser = vd_serial.clone();
+                                let pkg_c = pkg.clone();
+                                thread::spawn(move || {
+                                    let res = hidden_command(&adb_p)
+                                        .args(["-s", &ser, "shell", "cmd", "package", "resolve-activity", "--brief", &pkg_c])
+                                        .output();
+                                    if let Ok(out) = res {
+                                        if let Some(comp) = String::from_utf8_lossy(&out.stdout).lines().last().map(str::trim).filter(|s| s.contains('/')) {
+                                            let _ = hidden_command(&adb_p)
+                                                .args(["-s", &ser, "shell", "am", "start", "--display", &display_id.to_string(), "-n", comp])
+                                                .output();
+                                        }
+                                    }
+                                    thread::sleep(Duration::from_millis(1500));
+                                    let _ = hidden_command(&adb_p)
+                                        .args(["-s", &ser, "shell", "input", "-d", &display_id.to_string(), "tap", &(vd_w / 2).to_string(), &(vd_h / 2).to_string()])
+                                        .output();
+                                });
+                            }
+                        }
+                    }
+                }
             }
         });
     }
@@ -631,6 +788,7 @@ pub(crate) fn start_mirror(
     };
     *guard = Some(RunningMirror {
         child,
+        input_child,
         serial: options.serial,
     });
     Ok(state)
@@ -645,6 +803,9 @@ pub(crate) fn stop_mirror(
 ) -> Result<MirrorState, String> {
     let mut guard = process.0.lock().map_err(|_| errors::MIRROR_STATE)?;
     if let Some(mut running) = guard.take() {
+        if let Some(mut ic) = running.input_child.take() {
+            let _ = stop_child_gracefully(&mut ic);
+        }
         stop_child_gracefully(&mut running.child)
             .map_err(|e| errors::detail(errors::MIRROR_STOP, e))?;
     }

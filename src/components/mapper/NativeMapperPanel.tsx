@@ -153,9 +153,18 @@ export function NativeMapperPanel({ selectedSerial, onNotify, t }: NativeMapperP
               : status?.evdevAvailable
               ? t("nativeEvdevOk", { count: status.readableInputDevices })
               : t("nativeMapperStopped")}
-          </span>
+        {status?.subpixelScale === 16 ? " (1/16 px)" : " (1 px)"}
+        </span>
         </div>
         <div className="native-mapper-actions">
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => void desktopApi.openMapperOverlay().catch((err) => onNotify?.({ type: "error", tag: "OVERLAY", message: describeBackendError(t, err) }))}
+          >
+            Visual overlay
+          </button>
           <input
             ref={fileRef}
             type="file"
@@ -286,6 +295,11 @@ export function NativeMapperPanel({ selectedSerial, onNotify, t }: NativeMapperP
               <option value="aim">aim</option>
               <option value="swipe">swipe</option>
               <option value="repeat">repeat</option>
+              <option value="zoom">zoom</option>
+              <option value="rotate">rotate</option>
+              <option value="scroll">scroll</option>
+              <option value="radial">radial</option>
+              <option value="script">script</option>
             </select>
             <input
               type="text"
