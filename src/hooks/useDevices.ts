@@ -10,8 +10,9 @@ export function useDevices() {
       const found = await desktopApi.devices();
       setDevices(found);
       return found;
-    } catch {
-      return []; // Fallback empty on error
+    } catch (error) {
+      setDevices([]);
+      throw error;
     }
   }, []);
 
@@ -32,15 +33,17 @@ export function useDevices() {
       }
     }
 
-    // Probe immediately on mount
-    void refreshDevicesSilently();
-
-    const handleFocus = () => { void refreshDevicesSilently(); };
+    const handleFocus = () => {
+      void refreshDevicesSilently();
+    };
     // The backend pushes "devices-changed" from `adb track-devices`; the slow
     // poll only covers the watcher restarting (e.g. adb server restart).
     let unlisten: (() => void) | undefined;
-    void onDevicesChanged(() => { void refreshDevicesSilently(); }).then((fn) => {
-      if (cancelled) fn(); else unlisten = fn;
+    void onDevicesChanged(() => {
+      void refreshDevicesSilently();
+    }).then((fn) => {
+      if (cancelled) fn();
+      else unlisten = fn;
     });
     const timer = window.setInterval(() => {
       void refreshDevicesSilently();

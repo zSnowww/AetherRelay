@@ -463,7 +463,7 @@ pub(crate) fn start_mirror(
         options.max_fps.to_string(),
         "--print-fps".to_string(),
         "--window-title".to_string(),
-        "Aether Mirror".to_string(),
+        "Vexel Mirror".to_string(),
     ];
     if use_dual {
         arguments.push("--no-control".to_string());
@@ -648,7 +648,7 @@ pub(crate) fn start_mirror(
             "--no-audio",
             "--always-on-top",
             "--window-title",
-            "Aether Input",
+            "Vexel Input",
             "--window-width",
             "256",
             "--window-height",

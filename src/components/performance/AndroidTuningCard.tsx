@@ -21,22 +21,28 @@ const KNOWN_GAME_PACKAGES = [
 
 export function AndroidTuningCard({ selectedSerial, onNotify, t }: AndroidTuningCardProps) {
   const [state, setState] = useState<TuningState | null>(null);
-  const [gamePackage, setGamePackage] = useState("com.dts.freefiremax");
+  const [gamePackage, setGamePackage] = useState("");
+  const [loadError, fail] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const loadState = useCallback(async (serial?: string) => {
-    if (!serial) {
-      setState(null);
-      return;
-    }
-    try {
-      const next = await desktopApi.getTuningState(serial);
-      setState(next);
-      if (next.gamePackage) setGamePackage(next.gamePackage);
-    } catch {
-      setState(null);
-    }
-  }, []);
+  const loadState = useCallback(
+    async (serial?: string) => {
+      if (!serial) {
+        setState(null);
+        return;
+      }
+      fail("");
+      try {
+        const next = await desktopApi.getTuningState(serial);
+        setState(next);
+        if (next.gamePackage) setGamePackage(next.gamePackage);
+      } catch (reason) {
+        fail(describeBackendError(t, reason));
+        setState(null);
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
     void loadState(selectedSerial);
@@ -56,25 +62,15 @@ export function AndroidTuningCard({ selectedSerial, onNotify, t }: AndroidTuning
   }
 
   return (
-    <div className="tuning-panel panel">
-      <div className="tuning-panel-header">
-        <div className="section-title" style={{ margin: 0 }}>
-          <div>
-            <Sliders size={17} aria-hidden="true" />
-            <h3>{t("tuningTitle")}</h3>
-          </div>
-        </div>
+    <div className="stack">
+      <div className="split">
+        <h3>{t("tuningTitle")}</h3>{" "}
         {selectedSerial && (
           <button
             type="button"
             className="secondary danger-action"
             disabled={busy || !state?.hasRevertibleChanges}
-            onClick={() =>
-              void runAction(
-                () => desktopApi.revertAllTuning(selectedSerial),
-                t("tuningReverted"),
-              )
-            }
+            onClick={() => void runAction(() => desktopApi.revertAllTuning(selectedSerial), t("tuningReverted"))}
           >
             <RotateCcw size={14} aria-hidden="true" />
             {t("tuningRevertAll")}
@@ -88,9 +84,18 @@ export function AndroidTuningCard({ selectedSerial, onNotify, t }: AndroidTuning
         <div className="memory-status-box empty">
           <span>{t("tuningNoDevice")}</span>
         </div>
+      ) : !state ? (
+        <div role="status">
+          {loadError || t("preparing")}{" "}
+          {loadError && (
+            <button className="secondary" onClick={() => loadState(selectedSerial)}>
+              {t("refresh")}
+            </button>
+          )}
+        </div>
       ) : (
-        <div className="tuning-ledger-grid">
-          <label className="tuning-toggle-item">
+        <div className="stack">
+          <label className="setting-line">
             <div>
               <strong>{t("tuningAnimationsLabel")}</strong>
               <small>{t("tuningAnimationsDesc")}</small>
@@ -111,7 +116,7 @@ export function AndroidTuningCard({ selectedSerial, onNotify, t }: AndroidTuning
             </div>
           </label>
 
-          <label className="tuning-toggle-item">
+          <label className="setting-line">
             <div>
               <strong>{t("tuningFreezerLabel")}</strong>
               <small>{t("tuningFreezerDesc")}</small>
@@ -132,7 +137,7 @@ export function AndroidTuningCard({ selectedSerial, onNotify, t }: AndroidTuning
             </div>
           </label>
 
-          <div className="tuning-game-row">
+          <div className="toolbar">
             <label className="field" style={{ flex: 1 }}>
               <span>{t("tuningGamePkgLabel")}</span>
               <input
@@ -148,7 +153,7 @@ export function AndroidTuningCard({ selectedSerial, onNotify, t }: AndroidTuning
                 ))}
               </datalist>
             </label>
-            <div className="tuning-game-actions">
+            <div className="toolbar">
               <button
                 type="button"
                 className="secondary"
@@ -162,7 +167,7 @@ export function AndroidTuningCard({ selectedSerial, onNotify, t }: AndroidTuning
               >
                 {t("tuningApplyGameBtn")}
                 {(state?.gameModeActive || state?.standbyActive) && (
-                  <span className="preset-badge selectable">{t("tuningActiveBadge")}</span>
+                  <span className="hint">{t("tuningActiveBadge")}</span>
                 )}
               </button>
               <button

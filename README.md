@@ -1,8 +1,7 @@
 <div align="center">
 
-<img src="public/aether-logo.svg" alt="Aether Relay Logo" width="72" height="72" />
 
-# Aether Relay
+# Vexel
 
 **High-performance Android screen mirroring and hardware keymapping bridge for desktop.**
 
@@ -17,11 +16,11 @@
 
 ---
 
-Aether Relay is a cross-platform desktop application built with Tauri 2 and Next.js that lets you play Android games on your computer using native mechanical keyboards and gaming mice. It integrates official portable builds of [scrcpy](https://github.com/Genymobile/scrcpy) with an automated, unrooted activation bridge for supported keymappers including **GG Mouse Pro**, **Panda Mouse Pro**, and **Shizuku**.
+Vexel is a cross-platform desktop application built with Tauri 2 and Next.js that lets you play Android games on your computer using native mechanical keyboards and gaming mice. It integrates official portable builds of [scrcpy](https://github.com/Genymobile/scrcpy) with an automated, unrooted activation bridge for supported keymappers including **GG Mouse Pro**, **Panda Mouse Pro**, and **Shizuku**.
 
 ## Features
 
-- **Low-Latency Display Mirroring:** Powered by `scrcpy` over USB or wireless ADB, supporting up to 120 FPS, resolutions up to 4K, and customizable bitrates (8 to 48 Mbps).
+- **Low-Latency Display Mirroring:** Powered by `scrcpy` over USB or wireless ADB, supporting up to 120 FPS, long-edge limits up to 2560 px, and customizable bitrates (8 to 48 Mbps).
 - **Physical Input Forwarding:** Uses direct hardware injection flags (`-K -M`) to route physical keyboard and mouse events directly to the Android kernel.
 - **Unrooted Keymapper Activation:** Automated ADB activation script execution with real-time log output and status verification.
 - **Virtual Display Mode:** Run games in an independent virtual display on desktop while keeping your phone's primary screen unlocked and accessible (Android 10+).
@@ -40,13 +39,13 @@ Aether Relay is a cross-platform desktop application built with Tauri 2 and Next
 Connect your phone to your computer with a data-capable USB cable. When the authorization dialog appears on your phone, choose **Always allow from this computer**.
 
 ### 3. Launch & Play
-1. Select your device from the list in Aether Relay.
+1. Select your device from the list in Vexel.
 2. Click **Activate Keymapper** (`Activar Mapeador`).
 3. Once activation completes, click **Start Mirror** (`Iniciar Espejo`).
 
 ## Keymapper Activation & Security
 
-Aether Relay operates strictly through standard Android Debug Bridge (ADB) APIs without requiring root privileges:
+Vexel operates strictly through standard Android Debug Bridge (ADB) APIs without requiring root privileges:
 
 - **No System Partition Changes:** Does not modify `/system`, flash custom ROMs, or unlock the bootloader. Knox warranty counters, SafetyNet, and Google Play Integrity remain unaffected.
 - **In-Memory Daemon Execution:** Launches the keymapper's official service (`inject_server` or Shizuku start script) under Android's standard `shell` UID (2000). The process runs entirely in RAM.

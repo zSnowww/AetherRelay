@@ -18,8 +18,20 @@ const FALLBACK_PROFILE: MapperProfile = {
   sensitivityY: 0.85,
   pollHz: 500,
   bindings: [
-    { id: "joy-wasd", label: "Move (WASD)", kind: "joystick", key: "W", x: 0.16, y: 0.72, radius: 0.09, keyUp: "W", keyDown: "S", keyLeft: "A", keyRight: "D" },
-    { id: "aim-cam", label: "Aim / Look", kind: "aim", key: "Alt", x: 0.65, y: 0.50, radius: 0.22 },
+    {
+      id: "joy-wasd",
+      label: "Move (WASD)",
+      kind: "joystick",
+      key: "W",
+      x: 0.16,
+      y: 0.72,
+      radius: 0.09,
+      keyUp: "W",
+      keyDown: "S",
+      keyLeft: "A",
+      keyRight: "D",
+    },
+    { id: "aim-cam", label: "Aim / Look", kind: "aim", key: "Alt", x: 0.65, y: 0.5, radius: 0.22 },
     { id: "fire", label: "Fire", kind: "hold", key: "MouseLeft", x: 0.85, y: 0.72 },
     { id: "jump", label: "Jump", kind: "tap", key: "Space", x: 0.94, y: 0.67 },
   ],
@@ -104,7 +116,9 @@ export function NativeMapperPanel({ selectedSerial, onNotify, t }: NativeMapperP
     try {
       const text = await file.text();
       const imported = await desktopApi.mapperImportBluestacks(text, file.name.replace(/\.(cfg|json)$/i, ""));
-      setProfiles((prev) => [...prev.filter((p) => p.id !== imported.id), imported].sort((a, b) => a.name.localeCompare(b.name)));
+      setProfiles((prev) =>
+        [...prev.filter((p) => p.id !== imported.id), imported].sort((a, b) => a.name.localeCompare(b.name)),
+      );
       setSelectedId(imported.id);
       setDraft(imported);
       onNotify?.({ type: "success", tag: "IMPORT", message: t("nativeImportSuccess", { name: imported.name }) });
@@ -143,50 +157,41 @@ export function NativeMapperPanel({ selectedSerial, onNotify, t }: NativeMapperP
   }
 
   return (
-    <section className="native-mapper-panel" aria-label={t("nativeMapperTitle")}>
-      <div className="native-mapper-header">
+    <section className="stack" aria-label={t("nativeMapperTitle")}>
+      <div className="line">
         <div>
-          <h4>{t("nativeMapperTitle")}</h4>
           <span className="native-mapper-meta">
             {status?.running
               ? `${t("nativeMapperRunning")} (${status.screenWidth}x${status.screenHeight}, ${status.pollHz} Hz)`
               : status?.evdevAvailable
-              ? t("nativeEvdevOk", { count: status.readableInputDevices })
-              : t("nativeMapperStopped")}
-        {status?.subpixelScale === 16 ? " (1/16 px)" : " (1 px)"}
-        </span>
+                ? t("nativeEvdevOk", { count: status.readableInputDevices })
+                : status
+                  ? t("nativeMapperStopped")
+                  : t("unavailable")}
+            {status && (status.subpixelScale === 16 ? " (1/16 px)" : " (1 px)")}
+          </span>
         </div>
-        <div className="native-mapper-actions">
+        <div className="toolbar">
           <button
             type="button"
             className="secondary"
             disabled={busy}
-            onClick={() => void desktopApi.openMapperOverlay().catch((err) => onNotify?.({ type: "error", tag: "OVERLAY", message: describeBackendError(t, err) }))}
+            onClick={() =>
+              void desktopApi
+                .openMapperOverlay()
+                .catch((err) =>
+                  onNotify?.({ type: "error", tag: "OVERLAY", message: describeBackendError(t, err) }),
+                )
+            }
           >
-            Visual overlay
+            {t("overlayEdit")}
           </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".cfg,.json"
-            hidden
-            onChange={(e) => void handleImportFile(e)}
-          />
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() => fileRef.current?.click()}
-          >
+          <input ref={fileRef} type="file" accept=".cfg,.json" hidden onChange={(e) => void handleImportFile(e)} />
+          <button type="button" className="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
             <Upload size={14} aria-hidden="true" />
             {t("nativeImportBluestacks")}
           </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() => void handleSave()}
-          >
+          <button type="button" className="secondary" disabled={busy} onClick={() => void handleSave()}>
             <Save size={14} aria-hidden="true" />
             {t("nativeSaveProfile")}
           </button>
@@ -221,7 +226,9 @@ export function NativeMapperPanel({ selectedSerial, onNotify, t }: NativeMapperP
           <span>{t("nativeProfileLabel")}</span>
           <select value={selectedId} onChange={(e) => selectProfile(e.target.value)}>
             {profiles.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
             ))}
           </select>
         </label>
@@ -265,80 +272,97 @@ export function NativeMapperPanel({ selectedSerial, onNotify, t }: NativeMapperP
 
       <label className="toggle-row" style={{ marginTop: 8 }}>
         <span>{t("nativeGrabInputLabel")}</span>
-        <input
-          type="checkbox"
-          checked={grabInput}
-          onChange={(e) => setGrabInput(e.target.checked)}
-        />
+        <input type="checkbox" checked={grabInput} onChange={(e) => setGrabInput(e.target.checked)} />
         <i />
       </label>
 
-      <div className="native-bindings-header">
+      <div className="line">
         <span>{t("nativeBindingsCount", { count: draft.bindings.length })}</span>
-        <button type="button" className="secondary" style={{ minHeight: 32, fontSize: 10.5 }} onClick={addBinding}>
+        <button type="button" className="secondary" onClick={addBinding}>
           <Plus size={13} aria-hidden="true" />
           {t("nativeAddBinding")}
         </button>
       </div>
 
-      <div className="native-bindings-list">
-        {draft.bindings.map((b) => (
-          <div key={b.id} className="native-binding-row">
-            <select
-              value={b.kind}
-              aria-label="Binding type"
-              onChange={(e) => updateBinding(b.id, { kind: e.target.value as BindingKind })}
-            >
-              <option value="tap">tap</option>
-              <option value="hold">hold</option>
-              <option value="joystick">joystick</option>
-              <option value="aim">aim</option>
-              <option value="swipe">swipe</option>
-              <option value="repeat">repeat</option>
-              <option value="zoom">zoom</option>
-              <option value="rotate">rotate</option>
-              <option value="scroll">scroll</option>
-              <option value="radial">radial</option>
-              <option value="script">script</option>
-            </select>
-            <input
-              type="text"
-              className="text-input"
-              value={b.key}
-              aria-label="Key"
-              onChange={(e) => updateBinding(b.id, { key: e.target.value })}
-            />
-            <input
-              type="number"
-              className="text-input"
-              step="0.01"
-              min="0"
-              max="1"
-              value={b.x}
-              aria-label="X"
-              onChange={(e) => updateBinding(b.id, { x: Number(e.target.value) || 0 })}
-            />
-            <input
-              type="number"
-              className="text-input"
-              step="0.01"
-              min="0"
-              max="1"
-              value={b.y}
-              aria-label="Y"
-              onChange={(e) => updateBinding(b.id, { y: Number(e.target.value) || 0 })}
-            />
-            <button
-              type="button"
-              className="process-close"
-              aria-label="Remove binding"
-              onClick={() => removeBinding(b.id)}
-            >
-              <Trash2 size={13} aria-hidden="true" />
-            </button>
-          </div>
-        ))}
-      </div>
+      <table className="bindings">
+        <thead>
+          <tr>
+            <th>{t("bindingKind")}</th>
+            <th>{t("bindingKey")}</th>
+            <th>X</th>
+            <th>Y</th>
+            <th aria-label={t("phoneProcessActionsColumn")} />
+          </tr>
+        </thead>
+        <tbody>
+          {draft.bindings.map((b) => (
+            <tr key={b.id}>
+              <td>
+                <select
+                  value={b.kind}
+                  aria-label={t("bindingKind")}
+                  onChange={(e) => updateBinding(b.id, { kind: e.target.value as BindingKind })}
+                >
+                  <option value="tap">tap</option>
+                  <option value="hold">hold</option>
+                  <option value="joystick">joystick</option>
+                  <option value="aim">aim</option>
+                  <option value="swipe">swipe</option>
+                  <option value="repeat">repeat</option>
+                  <option value="zoom">zoom</option>
+                  <option value="rotate">rotate</option>
+                  <option value="scroll">scroll</option>
+                  <option value="radial">radial</option>
+                  <option value="script">script</option>
+                </select>
+              </td>
+              <td>
+                <input
+                  type="text"
+                  className="text-input"
+                  value={b.key}
+                  aria-label={t("bindingKey")}
+                  onChange={(e) => updateBinding(b.id, { key: e.target.value })}
+                />
+              </td>
+              <td>
+                <input
+                  type="number"
+                  className="text-input"
+                  step="0.01"
+                  min="0"
+                  max="1"
+                  value={b.x}
+                  aria-label="X"
+                  onChange={(e) => updateBinding(b.id, { x: Number(e.target.value) || 0 })}
+                />
+              </td>
+              <td>
+                <input
+                  type="number"
+                  className="text-input"
+                  step="0.01"
+                  min="0"
+                  max="1"
+                  value={b.y}
+                  aria-label="Y"
+                  onChange={(e) => updateBinding(b.id, { y: Number(e.target.value) || 0 })}
+                />
+              </td>
+              <td>
+                <button
+                  type="button"
+                  className="process-close"
+                  aria-label={t("removeStream")}
+                  onClick={() => removeBinding(b.id)}
+                >
+                  <Trash2 size={13} aria-hidden="true" />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

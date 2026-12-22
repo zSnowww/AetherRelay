@@ -1,6 +1,6 @@
 /* Confirm dialog. */
 
-/* ── Custom Aether Confirm Modal ────────────────────────────────────────── */
+/* ── Custom Confirm Modal ────────────────────────────────────────── */
 .confirm-dialog {
   position: relative;
   width: min(460px, calc(100% - 32px));
@@ -13,7 +13,7 @@
 }
 .confirm-dialog.danger-mode {
   border-color: rgba(251, 113, 133, 0.35);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8), 0 0 30px rgba(244, 63, 94, 0.15);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8);
 }
 .confirm-dialog-header {
   display: flex;
@@ -30,7 +30,7 @@
   border-radius: 11px;
   color: var(--lime);
   background: var(--lime-soft);
-  border: 1px solid rgba(197, 240, 21, 0.2);
+  border: 1px solid color-mix(in srgb,var(--lime) 20%, transparent);
 }
 .confirm-dialog.danger-mode .confirm-icon-box {
   color: var(--danger);
@@ -56,7 +56,7 @@
 .confirm-badge {
   padding: 2px 7px;
   border-radius: 5px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -67,13 +67,13 @@
 }
 .confirm-badge.info {
   background: var(--lime-soft);
-  color: #d7f568;
-  border: 1px solid rgba(197, 240, 21, 0.3);
+  color: var(--lime);
+  border: 1px solid color-mix(in srgb,var(--lime) 30%, transparent);
 }
 .confirm-header-content p {
   margin-top: 8px;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .confirm-dialog-actions {

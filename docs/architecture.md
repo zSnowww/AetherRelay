@@ -1,6 +1,6 @@
 # Architecture
 
-Aether Relay is a [Tauri 2](https://tauri.app/) application. The
+Vexel is a [Tauri 2](https://tauri.app/) application. The
 frontend is a [Next.js](https://nextjs.org/) (React) app exported as static
 HTML; the backend is a Rust library that exposes Tauri IPC commands.
 
@@ -40,16 +40,16 @@ HTML; the backend is a Rust library that exposes Tauri IPC commands.
           └─────────────────┘
 ```
 
-## Mirror startup sequence
+## Session startup sequence
 
-1. User selects a device and clicks **Start Mirror**.
+1. User selects a device and clicks **Start mirroring**.
 2. `page.tsx` → `desktopApi.start(options)` → Tauri `invoke("start_mirror", ...)`.
 3. `scrcpy.rs::start_mirror` resolves `scrcpy` and `adb` paths, builds the
    argument list, spawns the `scrcpy` child process.
 4. A background thread reads `scrcpy` stdout and parses FPS lines into
    `MirrorTelemetry` (an `Arc<Mutex<Option<u32>>>`).
 5. `FpsHud` polls `mirror_fps` every second while `mirror.running` is true.
-6. On **Stop Mirror**, `scrcpy.rs::stop_mirror` kills the child and clears state.
+6. On **Stop mirroring**, `scrcpy.rs::stop_mirror` kills the child and clears state.
 
 ## Module responsibilities
 
@@ -82,3 +82,11 @@ All user-visible strings are in [`src/i18n.ts`](../src/i18n.ts). The source of
 truth is the `zh` object; `en` and `es` are typed as `Record<keyof typeof zh, string>`,
 so missing keys cause a TypeScript compile error. Backend error strings in Chinese
 are mapped to `MessageKey` entries in `localizeBackendError()`.
+
+## Vexel desktop workspace
+
+Page owns device selection, session state and the temporary diagnostic configuration. Sidebar switches views without recreating the controller. The Rust process manager retains ownership of scrcpy. Device events and a fallback refresh update the shared list. The current device may differ from the running session, so the diagnostics probe uses the running serial first.
+
+- [Design system](design-system.md) and [navigation](navigation.md)
+- [Device management](device-management.md) and [stream profiles](profiles.md)
+- [Diagnostics](diagnostics.md), [validation](performance.md) and [migration](migration-vexel.md)

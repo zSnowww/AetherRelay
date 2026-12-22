@@ -2,13 +2,19 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { desktopApi } from "../api";
 import { ConfirmModal } from "./ConfirmModal";
-import type { DeviceMemoryStats, GameBoostResult, PhoneProcessInfo, SystemStats, ToastNotification } from "../types";
+import type {
+  DeviceMemoryStats,
+  GameBoostResult,
+  PhoneProcessInfo,
+  SystemStats,
+  ToastNotification,
+} from "../types";
 import { describeBackendError } from "../i18n";
 import type { Translator } from "../i18n";
 import { formatMemory } from "./performance/format";
-import { PcMemoryCard } from "./performance/PcMemoryCard";
+import { MemoryIndicator } from "./performance/MemoryIndicator";
 import { PcProcessList } from "./performance/PcProcessList";
-import { PhoneMemoryCard } from "./performance/PhoneMemoryCard";
+
 import { PhoneProcessTable } from "./performance/PhoneProcessTable";
 import { AndroidTuningCard } from "./performance/AndroidTuningCard";
 
@@ -19,12 +25,8 @@ interface PerformancePanelProps {
   onNotify?: (toast: Omit<ToastNotification, "id">) => void;
 }
 
-export function PerformancePanel({
-  t,
-  selectedSerial,
-  selectedDeviceName,
-  onNotify,
-}: PerformancePanelProps) {
+export function PerformancePanel({ t, selectedSerial, selectedDeviceName, onNotify }: PerformancePanelProps) {
+  const [view, change] = useState(0);
   const [pcStats, setPcStats] = useState<SystemStats | null>(null);
   const [pcLoading, setPcLoading] = useState(true);
   const [pcError, setPcError] = useState<string | null>(null);
@@ -49,30 +51,34 @@ export function PerformancePanel({
       setPcStats(await desktopApi.systemStats());
       setPcError(null);
     } catch (reason) {
+      setPcStats(null);
       setPcError(describeBackendError(t, reason));
     } finally {
       setPcLoading(false);
     }
   }, [t]);
 
-  const refreshPhone = useCallback(async (serial?: string) => {
-    if (!serial) {
-      setPhoneStats(null);
-      setPhoneError(null);
-      return;
-    }
-    setPhoneLoading(true);
-    try {
-      const stats = await desktopApi.deviceMemory(serial);
-      setPhoneStats(stats);
-      setPhoneError(null);
-    } catch (reason) {
-      setPhoneError(describeBackendError(t, reason));
-      setPhoneStats(null);
-    } finally {
-      setPhoneLoading(false);
-    }
-  }, [t]);
+  const refreshPhone = useCallback(
+    async (serial?: string) => {
+      if (!serial) {
+        setPhoneStats(null);
+        setPhoneError(null);
+        return;
+      }
+      setPhoneLoading(true);
+      try {
+        const stats = await desktopApi.deviceMemory(serial);
+        setPhoneStats(stats);
+        setPhoneError(null);
+      } catch (reason) {
+        setPhoneError(describeBackendError(t, reason));
+        setPhoneStats(null);
+      } finally {
+        setPhoneLoading(false);
+      }
+    },
+    [t],
+  );
 
   const refreshPhoneProcesses = useCallback(async (serial?: string) => {
     if (!serial) {
@@ -84,11 +90,17 @@ export function PerformancePanel({
     try {
       const processes = await desktopApi.listPhoneProcesses(serial);
       setPhoneProcesses(processes);
-      setSelectedPackages((selected) => new Set(
-        [...selected].filter((packageName) => processes.some((process) => process.package === packageName && !process.protected)),
-      ));
+      setSelectedPackages(
+        (selected) =>
+          new Set(
+            [...selected].filter((packageName) =>
+              processes.some((process) => process.package === packageName && !process.protected),
+            ),
+          ),
+      );
     } catch {
       setPhoneProcesses([]);
+      setSelectedPackages(new Set());
     } finally {
       setPhoneProcessesLoading(false);
     }
@@ -96,11 +108,11 @@ export function PerformancePanel({
 
   const refreshAll = useCallback(async () => {
     await Promise.all([
-      refreshPc(),
-      refreshPhone(selectedSerial),
-      refreshPhoneProcesses(selectedSerial),
+      view !== 1 && refreshPc(),
+      view !== 2 && refreshPhone(selectedSerial),
+      view === 1 && refreshPhoneProcesses(selectedSerial),
     ]);
-  }, [refreshPc, refreshPhone, refreshPhoneProcesses, selectedSerial]);
+  }, [view, refreshPc, refreshPhone, refreshPhoneProcesses, selectedSerial]);
 
   useEffect(() => {
     void refreshAll();
@@ -145,7 +157,6 @@ export function PerformancePanel({
     }
   }
 
-
   // Terminate PC process
   async function confirmCloseProcess() {
     if (!processToClose) return;
@@ -178,8 +189,8 @@ export function PerformancePanel({
     try {
       await desktopApi.killPhoneApps(selectedSerial, [target.package], true);
       await Promise.all([
-        refreshPhone(selectedSerial),
-        refreshPhoneProcesses(selectedSerial),
+        view !== 2 && refreshPhone(selectedSerial),
+        view === 1 && refreshPhoneProcesses(selectedSerial),
       ]);
       onNotify?.({
         type: "success",
@@ -198,7 +209,8 @@ export function PerformancePanel({
 
   function toggleSelectAllOptimizable() {
     const optimizable = phoneProcesses.filter((process) => !process.protected);
-    const allSelected = optimizable.length > 0 && optimizable.every((process) => selectedPackages.has(process.package));
+    const allSelected =
+      optimizable.length > 0 && optimizable.every((process) => selectedPackages.has(process.package));
     setSelectedPackages(allSelected ? new Set() : new Set(optimizable.map((p) => p.package)));
   }
 
@@ -206,51 +218,98 @@ export function PerformancePanel({
 
   return (
     <section className="performance-view">
-      <div className="view-heading">
-        <div>
-          <span className="eyebrow">{t("performanceEyebrow")}</span>
-          <h2>{t("performanceTitle")}</h2>
-          <p>{t("performanceSubtitle")}</p>
+      <div className="split">
+        {" "}
+        <div className="tabs">
+          {[t("overview"), "Android", t("computer")].map((label, i) => (
+            <button key={label} aria-pressed={view === i} onClick={() => change(i)}>
+              {label}
+            </button>
+          ))}
         </div>
         <button
           className="secondary"
           onClick={() => void refreshAll()}
           disabled={pcLoading || phoneLoading || phoneProcessesLoading}
         >
-          <RefreshCw
-            size={15}
-            className={pcLoading || phoneLoading || phoneProcessesLoading ? "spin" : ""}
-          />
+          <RefreshCw size={15} className={pcLoading || phoneLoading || phoneProcessesLoading ? "spin" : ""} />
           {t("refreshButton")}
         </button>
       </div>
 
-      {pcError && <div className="system-error" style={{ marginBottom: 14 }}>{pcError}</div>}
+      {view !== 1 && pcError && (
+        <div className="system-error" style={{ marginBottom: 14 }}>
+          {pcError}
+        </div>
+      )}
 
-      <div className="memory-grid">
-        <PhoneMemoryCard
-          selectedSerial={selectedSerial}
-          selectedDeviceName={selectedDeviceName}
-          phoneStats={phoneStats}
-          phoneLoading={phoneLoading}
-          phoneError={phoneError}
-          hasPhoneProcesses={phoneProcesses.length > 0}
-          boostResult={boostResult}
-          boostingMemory={boostingMemory}
-          selectedCount={selectedPackages.size}
-          onBoost={() => setConfirmPhoneBoost(true)}
-          t={t}
-        />
-        <PcMemoryCard pcStats={pcStats} t={t} />
+      <div className="readings">
+        {view !== 2 && (
+          <MemoryIndicator
+            title={t("phoneMemoryTitle")}
+            device={selectedDeviceName}
+            reading={
+              phoneStats
+                ? {
+                    used: phoneStats.usedBytes,
+                    total: phoneStats.totalBytes,
+                    available: phoneStats.availableBytes,
+                  }
+                : undefined
+            }
+            fallback={
+              !selectedSerial
+                ? t("noDeviceSelectedForMemory")
+                : phoneLoading
+                  ? t("calculating")
+                  : phoneError || t("phoneMemoryUnavailable")
+            }
+            t={t}
+          />
+        )}
+        {view !== 1 && (
+          <MemoryIndicator
+            title={t("pcMemoryTitle")}
+            reading={
+              pcStats
+                ? {
+                    used: pcStats.usedMemoryBytes,
+                    total: pcStats.totalMemoryBytes,
+                    available: pcStats.totalMemoryBytes - pcStats.usedMemoryBytes,
+                  }
+                : undefined
+            }
+            fallback={pcLoading ? t("calculating") : t("unavailable")}
+            t={t}
+          />
+        )}
       </div>
-
-      <AndroidTuningCard
-        selectedSerial={selectedSerial}
-        onNotify={onNotify}
-        t={t}
-      />
-
-      {selectedSerial && (
+      {view === 1 && selectedSerial && (
+        <div className="split">
+          <div>
+            <h3>{t("phoneGameBoost")}</h3>
+            <p className="hint">{t("phoneGameBoostDesc")}</p>
+          </div>
+          <button
+            className="secondary danger-action"
+            disabled={boostingMemory || phoneProcessesLoading || !selectedPhoneProcesses.length}
+            onClick={() => setConfirmPhoneBoost(true)}
+          >
+            {t(boostingMemory ? "phoneGameBoostRunning" : "phoneGameBoostBtn")} ({selectedPhoneProcesses.length})
+          </button>
+          {boostResult && (
+            <output>
+              {t("phoneGameBoostResult", {
+                count: boostResult.stoppedPackages.length,
+                freed: formatMemory(
+                  Math.max(0, boostResult.after.availableBytes - boostResult.before.availableBytes),
+                ),
+              })}
+            </output>
+          )}
+        </div>
+      )}
+      {view === 1 && selectedSerial && (
         <PhoneProcessTable
           phoneProcesses={phoneProcesses}
           loading={phoneProcessesLoading}
@@ -262,16 +321,20 @@ export function PerformancePanel({
         />
       )}
 
-      <PcProcessList pcStats={pcStats} onClose={setProcessToClose} t={t} />
+      {view === 1 && selectedSerial && (
+        <details className="keys">
+          <summary>{t("advancedStream")} · Android</summary>{" "}
+          <AndroidTuningCard selectedSerial={selectedSerial} onNotify={onNotify} t={t} />
+        </details>
+      )}
+      {view === 2 && <PcProcessList pcStats={pcStats} onClose={setProcessToClose} t={t} />}
 
       {/* Confirmation Modal: Terminate Host PC Process */}
       <ConfirmModal
         isOpen={Boolean(processToClose)}
         title={t("confirmCloseTitle")}
         description={
-          processToClose
-            ? t("confirmClose", { name: processToClose.name, pid: processToClose.pid })
-            : ""
+          processToClose ? t("confirmClose", { name: processToClose.name, pid: processToClose.pid }) : ""
         }
         badge={processToClose ? `PID ${processToClose.pid}` : undefined}
         badgeType="danger"
@@ -308,7 +371,9 @@ export function PerformancePanel({
       <ConfirmModal
         isOpen={confirmPhoneBoost}
         title={t("phoneGameBoost")}
-        description={t("phoneProcessesConfirm", { apps: selectedPhoneProcesses.map((app) => app.name).join(", ") })}
+        description={t("phoneProcessesConfirm", {
+          apps: selectedPhoneProcesses.map((app) => app.name).join(", "),
+        })}
         badge={t("phoneProcessesSelected", { count: selectedPhoneProcesses.length })}
         badgeType="danger"
         confirmText={t("phoneGameBoostBtn")}

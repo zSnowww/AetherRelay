@@ -19,6 +19,7 @@ pub(crate) struct EnvironmentStatus {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Device {
+    pub(crate) connection: String,
     pub(crate) serial: String,
     pub(crate) state: String,
     pub(crate) model: Option<String>,

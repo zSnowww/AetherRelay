@@ -43,10 +43,16 @@ export function useActivation({ serial, targetApp, t, addToast, setNotice, setBu
     try {
       const active = await desktopApi.checkKeymapperStatus(deviceSerial);
       setActivatedDevices((prev) => ({ ...prev, [deviceSerial]: active }));
-    } catch { /* status check is best-effort */ }
+      return active;
+    } catch {
+      setActivatedDevices((prev) => ({ ...prev, [deviceSerial]: false }));
+      return false;
+    }
   }, []);
 
-  useEffect(() => { void refreshStatus(serial); }, [serial, refreshStatus]);
+  useEffect(() => {
+    void refreshStatus(serial);
+  }, [serial, refreshStatus]);
 
   const activate = useCallback(async () => {
     if (!serial) return;
@@ -68,10 +74,10 @@ export function useActivation({ serial, targetApp, t, addToast, setNotice, setBu
     try {
       const res = await desktopApi.activateApps(serial, targetApp);
       setStepIndex(PROGRESS_STEPS.length + 1);
-      setStatus("success");
       setTargetName(res.appName);
       setLogs(res.logs?.length ? res.logs : [logLine(t("activationFallbackSuccess", { app: res.appName }))]);
-      setActivatedDevices((prev) => ({ ...prev, [serial]: true }));
+      if (!(await refreshStatus(serial))) throw new Error(t("keymapperInactiveBadge"));
+      setStatus("success");
       setNotice({ key: "activationCommandCompleted", values: { app: res.appName } });
       addToast({ type: "success", tag: "KEYMAPPER", title: res.appName, message: t("activationStatusSuccess") });
     } catch (err) {
@@ -85,7 +91,7 @@ export function useActivation({ serial, targetApp, t, addToast, setNotice, setBu
       timers.forEach(clearTimeout);
       setBusy(false);
     }
-  }, [serial, targetApp, t, addToast, setNotice, setBusy]);
+  }, [serial, targetApp, refreshStatus, t, addToast, setNotice, setBusy]);
 
   const deactivate = useCallback(async () => {
     if (!serial) return;

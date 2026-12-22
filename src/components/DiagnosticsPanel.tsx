@@ -22,8 +22,16 @@ interface DiagnosticsPanelProps {
   onNotify?: (toast: Omit<ToastNotification, "id">) => void;
 }
 
-export function DiagnosticsPanel({ t, selectedSerial, options, setOptions, mirrorRunning, onNotify }: DiagnosticsPanelProps) {
-  const { session, bookmarks, logs, refresh, clearLogs, latencyHistory, stutterMarkIndices } = useDiagnosticsData();
+export function DiagnosticsPanel({
+  t,
+  selectedSerial,
+  options,
+  setOptions,
+  mirrorRunning,
+  onNotify,
+}: DiagnosticsPanelProps) {
+  const { session, bookmarks, logs, clearLogs, latencyHistory, stutterMarkIndices } =
+    useDiagnosticsData();
   const [isMarking, setIsMarking] = useState(false);
   const [copiedExport, setCopiedExport] = useState(false);
   const [sfFps, setSfFps] = useState<{ avgFps: number; p1Fps: number; p5Fps: number } | null>(null);
@@ -48,22 +56,18 @@ export function DiagnosticsPanel({ t, selectedSerial, options, setOptions, mirro
   const handleMarkStutter = useCallback(async () => {
     setIsMarking(true);
     try {
-      const mark = await desktopApi.markStutter();
-      if (mark) {
-        onNotify?.({ type: "warning", tag: "STUTTER", title: t("markStutterButton"), message: t("stutterMarkedNotice") });
-        await refresh();
-      }
+      // The stutter-marked event handles both the notification and the refresh.
+      await desktopApi.markStutter();
     } catch (e) {
       onNotify?.({ type: "error", tag: "ERROR", message: describeBackendError(t, e) });
     } finally {
       setTimeout(() => setIsMarking(false), 600);
     }
-  }, [refresh, onNotify, t]);
+  }, [onNotify, t]);
 
   const applyBaselinePreset = useCallback(() => {
     setOptions((prev) => ({ ...prev, ...BASELINE_PROFILE }));
-    onNotify?.({ type: "success", tag: "BASELINE", title: t("baselinePresetTitle"), message: t("baselineApplied") });
-  }, [onNotify, setOptions, t]);
+  }, [setOptions]);
 
   // Redacted JSON report: copied to the clipboard (best-effort) and downloaded.
   const exportDiagnosticsJson = useCallback(async () => {
@@ -79,48 +83,73 @@ export function DiagnosticsPanel({ t, selectedSerial, options, setOptions, mirro
       const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = `aether-diagnostics-${session?.metadata.sessionId || "report"}.json`;
+      a.download = `vexel-diagnostics-${session?.metadata.sessionId || "report"}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      onNotify?.({ type: "success", tag: "EXPORT", title: t("exportDiagnosticsButton"), message: t("exportSuccess") });
+      onNotify?.({
+        type: "success",
+        tag: "EXPORT",
+        title: t("exportDiagnosticsButton"),
+        message: t("exportSuccess"),
+      });
     } catch (e) {
       onNotify?.({ type: "error", tag: "ERROR", message: describeBackendError(t, e) });
     }
   }, [logs, onNotify, session?.metadata.sessionId, t]);
 
   return (
-    <div className="diagnostics-page-container">
-      <div className="diagnostics-header">
-        <div className="diagnostics-title-group">
-          <span className="section-eyebrow">{t("diagnosticsEyebrow")}</span>
-          <h2>{t("diagnosticsTitle")}</h2>
-          <p>{t("diagnosticsSubtitle")}</p>
-          <small className="compositor-hint">
-            {t("compositorBindHint")}
-          </small>
-        </div>
-        <div className="diagnostics-actions-header">
-          {/* Prominent Mark Stutter Button */}
-          <button
-            type="button"
-            className={`btn-mark-stutter ${isMarking ? "marking" : ""}`}
-            onClick={() => void handleMarkStutter()}
-            title={t("markStutterTip")}
-          >
-            <AlertCircle size={17} />
-            <span>{t("markStutterButton")}</span>
-            <kbd>Ctrl+Shift+S</kbd>
-          </button>
+    <div className="diagnostics-page-container stack">
+      <div className="toolbar">
+        {" "}
+        {/* Prominent Mark Stutter Button */}
+        <button
+          type="button"
+          disabled={!mirrorRunning || isMarking}
+          className={`secondary btn-mark-stutter ${isMarking ? "marking" : ""}`}
+          onClick={() => void handleMarkStutter()}
+          title={t("markStutterTip")}
+        >
+          <AlertCircle size={17} />
+          <span>{t("markStutterButton")}</span>
+          <kbd>Ctrl+Shift+S</kbd>
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          disabled={!selectedSerial}
+          onClick={() => void handleProbeSfFps()}
+        >
+          <span>{sfFps ? `SF ${sfFps.avgFps} FPS (P1 ${sfFps.p1Fps})` : t("probeFps")}</span>
+        </button>
+        <details>
+          <summary>{t("shortcuts")}</summary>
+          <code>{t("compositorBindHint")}</code>
+        </details>
+      </div>{" "}
+      <TelemetryHud
+        session={session}
 
-          <button
-            type="button"
-            className="secondary"
-            disabled={!selectedSerial}
-            onClick={() => void handleProbeSfFps()}
-          >
-            <span>{sfFps ? `SF ${sfFps.avgFps} FPS (P1 ${sfFps.p1Fps})` : "Probe SF FPS"}</span>
-          </button>
-
+        latencyHistory={latencyHistory}
+        stutterMarkIndices={stutterMarkIndices}
+        t={t}
+      />
+      <PipelineBar session={session} t={t} />
+      <BookmarksList bookmarks={bookmarks} t={t} />
+      <details className="comparison">
+        <summary>
+          {t("trial")} · {t("nextStream")}
+        </summary>
+        {Object.entries(BASELINE_PROFILE).map(([key, val]) => (
+          <p key={key}>
+            <code>
+              {key} · {String(options[key as keyof MirrorOptions])} → {String(val)}
+            </code>
+          </p>
+        ))}
+      </details>
+      <TuningCard options={options} setOptions={setOptions} onApplyBaseline={applyBaselinePreset} t={t} />
+      <LogConsole
+        exportAction={
           <button
             type="button"
             className="secondary"
@@ -130,20 +159,11 @@ export function DiagnosticsPanel({ t, selectedSerial, options, setOptions, mirro
             {copiedExport ? <Check size={15} color="var(--lime)" /> : <Download size={15} />}
             <span>{t("exportDiagnosticsButton")}</span>
           </button>
-        </div>
-      </div>
-
-      <TelemetryHud
-        session={session}
-        mirrorRunning={mirrorRunning}
-        latencyHistory={latencyHistory}
-        stutterMarkIndices={stutterMarkIndices}
+        }
+        logs={logs}
+        onClear={clearLogs}
         t={t}
       />
-      <PipelineBar session={session} forceWayland={options.forceWayland} t={t} />
-      <BookmarksList bookmarks={bookmarks} t={t} />
-      <TuningCard options={options} setOptions={setOptions} onApplyBaseline={applyBaselinePreset} t={t} />
-      <LogConsole logs={logs} onClear={clearLogs} t={t} />
       <TroubleshootingGuide t={t} />
     </div>
   );

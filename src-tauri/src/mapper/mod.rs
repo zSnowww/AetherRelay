@@ -94,7 +94,7 @@ pub(crate) fn open_mapper_overlay(app: AppHandle) -> Result<(), String> {
         "mapper-overlay",
         tauri::WebviewUrl::App("/overlay.html".into()),
     )
-    .title("Aether Mapper Overlay")
+    .title("Vexel Mapper Overlay")
     .transparent(true)
     .decorations(false)
     .always_on_top(true)

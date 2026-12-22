@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale } from "../../hooks/useLocale";
 import { Save, X } from "lucide-react";
 import { desktopApi } from "../../api";
 import type { MapperProfile } from "../../types";
@@ -8,7 +9,8 @@ import type { MapperProfile } from "../../types";
 export default function MapperOverlayPage() {
   const [profile, setProfile] = useState<MapperProfile | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
-  const [status, setStatus] = useState<string>("Drag keys to position them over the game. Press Escape to close.");
+  const { t } = useLocale();
+  const [status, setStatus] = useState("");
   const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -17,8 +19,8 @@ export default function MapperOverlayPage() {
       .then((list) => {
         if (list.length > 0) setProfile(list[0]);
       })
-      .catch(() => setStatus("Open inside Aether Relay desktop app to edit live profiles."));
-  }, []);
+      .catch(() => setStatus(t("desktopOnly")));
+  }, [t]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -38,7 +40,9 @@ export default function MapperOverlayPage() {
         prev
           ? {
               ...prev,
-              bindings: prev.bindings.map((b) => (b.id === draggingId ? { ...b, x: Number(nx.toFixed(3)), y: Number(ny.toFixed(3)) } : b)),
+              bindings: prev.bindings.map((b) =>
+                b.id === draggingId ? { ...b, x: Number(nx.toFixed(3)), y: Number(ny.toFixed(3)) } : b,
+              ),
             }
           : prev,
       );
@@ -50,7 +54,7 @@ export default function MapperOverlayPage() {
     if (!profile) return;
     try {
       await desktopApi.mapperSaveProfile(profile);
-      setStatus(`Saved ${profile.name}`);
+      setStatus(t("nativeProfileSaved", { name: profile.name }));
     } catch (err) {
       setStatus(String(err));
     }
@@ -65,7 +69,7 @@ export default function MapperOverlayPage() {
         position: "relative",
         width: "100vw",
         height: "100vh",
-        background: "rgba(9, 15, 10, 0.35)",
+        background: "rgba(17,19,21,.35)",
         overflow: "hidden",
         userSelect: "none",
       }}
@@ -88,12 +92,23 @@ export default function MapperOverlayPage() {
           zIndex: 10,
         }}
       >
-        <span>{status}</span>
-        <button type="button" className="primary" style={{ minHeight: 32, padding: "0 12px" }} onClick={() => void handleSave()}>
+        <span>{status || t("overlayHelp")}</span>
+        <button
+          type="button"
+          className="primary"
+          style={{ minHeight: 32, padding: "0 12px" }}
+          onClick={() => void handleSave()}
+        >
           <Save size={13} aria-hidden="true" />
-          Save
+          {t("nativeSaveProfile")}
         </button>
-        <button type="button" className="secondary" style={{ minHeight: 32, padding: "0 10px" }} onClick={() => void desktopApi.closeMapperOverlay()} aria-label="Close overlay">
+        <button
+          type="button"
+          className="secondary"
+          style={{ minHeight: 32, padding: "0 10px" }}
+          onClick={() => void desktopApi.closeMapperOverlay()}
+          aria-label={t("close")}
+        >
           <X size={14} aria-hidden="true" />
         </button>
       </div>
@@ -115,10 +130,10 @@ export default function MapperOverlayPage() {
             height: b.kind === "joystick" ? 76 : 46,
             borderRadius: "999px",
             border: "2px solid var(--lime)",
-            background: "rgba(197, 240, 21, 0.16)",
+            background: "var(--lime-soft)",
             color: "#f4f4f5",
             fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-            fontSize: 11,
+            fontSize: 13,
             fontWeight: 700,
             cursor: "grab",
           }}

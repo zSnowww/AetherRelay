@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { CheckCircle2, AlertTriangle, AlertCircle, Info, X } from "lucide-react";
 import type { ToastNotification } from "../types";
 
@@ -34,39 +34,24 @@ function ToastItem({
   dismissLabel: string;
 }) {
   const duration = toast.duration ?? 4500;
-  const [progress, setProgress] = useState(100);
 
   useEffect(() => {
     if (duration <= 0) return;
-    const startTime = Date.now();
-    const interval = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const remaining = Math.max(0, 100 - (elapsed / duration) * 100);
-      setProgress(remaining);
-      if (remaining <= 0) {
-        clearInterval(interval);
-        onDismiss(toast.id);
-      }
-    }, 40);
-
-    return () => clearInterval(interval);
+    const timeout = window.setTimeout(() => onDismiss(toast.id), duration);
+    return () => window.clearTimeout(timeout);
   }, [duration, onDismiss, toast.id]);
 
   const IconComponent =
     toast.type === "success"
       ? CheckCircle2
       : toast.type === "error"
-      ? AlertCircle
-      : toast.type === "warning"
-      ? AlertTriangle
-      : Info;
+        ? AlertCircle
+        : toast.type === "warning"
+          ? AlertTriangle
+          : Info;
 
   return (
-    <div
-      className={`toast-card toast-${toast.type}`}
-      role="status"
-      onClick={() => onDismiss(toast.id)}
-    >
+    <div className={`toast-card toast-${toast.type}`} role="status" onClick={() => onDismiss(toast.id)}>
       <div className="toast-icon-wrapper">
         <IconComponent size={17} />
       </div>
@@ -94,7 +79,7 @@ function ToastItem({
         <div className="toast-progress-track">
           <div
             className="toast-progress-fill"
-            style={{ width: `${progress}%` }}
+            style={{ animation: `toastCountdown ${duration}ms linear forwards` }}
           />
         </div>
       )}

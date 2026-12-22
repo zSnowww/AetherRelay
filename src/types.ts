@@ -1,6 +1,6 @@
 export type ToolInfo = { available: boolean; path: string | null; version: string | null };
 export type EnvironmentStatus = { adb: ToolInfo; scrcpy: ToolInfo };
-export type Device = { serial: string; state: string; model: string | null; product: string | null; transportId: string | null };
+export type Device = { connection: string; serial: string; state: string; model: string | null; product: string | null; transportId: string | null };
 export type MappingMode = "external" | "direct" | "native";
 export type InputBackendMode = "uhid" | "sdk" | "aoa" | "disabled";
 

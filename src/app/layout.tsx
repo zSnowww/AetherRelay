@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Aether Relay',
+  title: 'Vexel',
   description: 'Control bridge for Android mirroring and desktop performance',
 }
 
@@ -14,7 +14,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <main>{children}</main>
+        {children}
       </body>
     </html>
   )

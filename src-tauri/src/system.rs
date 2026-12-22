@@ -55,16 +55,8 @@ pub(crate) fn system_stats() -> Result<SystemStats, String> {
             let state = status_value(&status, "State:")
                 .unwrap_or("Unknown")
                 .to_string();
-            let command = fs::read(format!("{base}/cmdline"))
-                .ok()
-                .map(|v| {
-                    String::from_utf8_lossy(&v)
-                        .replace('\0', " ")
-                        .trim()
-                        .to_string()
-                })
-                .filter(|v| !v.is_empty())
-                .unwrap_or_else(|| name.clone());
+            // Keep potentially sensitive command lines out of IPC.
+            let command = name.clone();
             Some(SystemProcess {
                 pid,
                 name,
@@ -108,6 +100,14 @@ pub(crate) fn terminate_process(pid: u32) -> Result<(), String> {
         .map_err(|_| errors::detail(errors::PROCESS_NOT_FOUND, pid))?
         .uid();
     if target_uid != current_uid {
+        return Err(errors::detail(errors::PROCESS_FORBIDDEN, pid));
+    }
+    let info = fs::read_to_string(format!("/proc/{pid}/status"))
+        .map_err(|_| errors::detail(errors::PROCESS_NOT_FOUND, pid))?;
+    let name = status_value(&info, "Name:").unwrap_or_default().to_ascii_lowercase();
+    if name.is_empty() || ["systemd", "dbus", "pipewire", "wireplumber", "gnome-shell",
+        "kwin", "plasmashell", "hyprland", "sway", "xorg", "xwayland", "adb", "scrcpy",
+        "webkit", "aether-relay", "vexel"].iter().any(|prefix| name.starts_with(prefix)) {
         return Err(errors::detail(errors::PROCESS_FORBIDDEN, pid));
     }
     let status = crate::tools::hidden_command("kill")

@@ -122,6 +122,11 @@ fn parse_device(line: &str) -> Option<Device> {
     let serial = parts.next()?.to_string();
     let state = parts.next()?.to_string();
     let mut device = Device {
+        connection: if serial.contains(':') || serial.contains("adb-tls-connect") {
+            "ADB TCP".into()
+        } else {
+            "ADB".into()
+        },
         serial,
         state,
         model: None,
@@ -131,6 +136,7 @@ fn parse_device(line: &str) -> Option<Device> {
     for field in parts {
         if let Some((key, value)) = field.split_once(':') {
             match key {
+                "usb" => device.connection = "USB".into(),
                 "model" => device.model = Some(value.replace('_', " ")),
                 "product" => device.product = Some(value.to_string()),
                 "transport_id" => device.transport_id = Some(value.to_string()),
@@ -266,4 +272,11 @@ mod tests {
         let empty = "mCurrentFocus=null";
         assert_eq!(foreground_package_from_output(empty), None);
     }
+}
+
+#[test]
+fn connection_requires_transport_evidence() {
+    assert_eq!(parse_device("ABC device usb:2-1").unwrap().connection, "USB");
+    assert_eq!(parse_device("10.0.0.1:5555 offline").unwrap().connection, "ADB TCP");
+    assert_eq!(parse_device("ABC unauthorized").unwrap().connection, "ADB");
 }

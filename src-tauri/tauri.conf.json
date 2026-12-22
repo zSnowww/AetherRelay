@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Aether Relay",
+  "productName": "Vexel",
   "version": "0.3.0",
   "identifier": "dev.zsnow.aetherrelay",
   "build": {
@@ -12,7 +12,7 @@
   },
   "app": {
     "windows": [{
-      "title": "Aether Relay",
+      "title": "Vexel",
       "width": 1080,
       "height": 760,
       "minWidth": 780,
@@ -20,7 +20,7 @@
       "resizable": true,
       "fullscreen": false,
       "center": true,
-      "backgroundColor": "#090c09"
+      "backgroundColor": "#111315"
     }],
     "security": {
       "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost https://api.github.com https://github.com https://objects.githubusercontent.com; object-src 'none'; base-uri 'self'"
@@ -54,6 +54,7 @@
       "tools/": "tools/",
       "resources/THIRD_PARTY_NOTICES.txt": "THIRD_PARTY_NOTICES.txt",
       "resources/51-android-aether.rules": "51-android-aether.rules",
+      "resources/mirror-icon/scrcpy.png": "mirror-icon/scrcpy.png",
       "../NOTICE": "NOTICE"
     }
   },

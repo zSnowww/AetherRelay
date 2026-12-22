@@ -9,7 +9,11 @@ interface SparklineProps {
 
 export function Sparkline({ data, color, marks = [], height = 36, width = 220 }: SparklineProps) {
   if (data.length < 2) {
-    return <div style={{ height, width, opacity: 0.45 }} className="sparkline-placeholder">--</div>;
+    return (
+      <div style={{ height, width, opacity: 0.45 }} className="sparkline-placeholder">
+        --
+      </div>
+    );
   }
   const min = Math.min(...data);
   const max = Math.max(...data);
@@ -23,7 +27,15 @@ export function Sparkline({ data, color, marks = [], height = 36, width = 220 }:
       <polyline fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" points={points} />
       {marks.map((idx, i) =>
         idx < 0 || idx >= data.length ? null : (
-          <circle key={i} cx={x(idx)} cy={y(data[idx] ?? min)} r="4" fill="#ef4444" stroke="#fff" strokeWidth="1.5" />
+          <circle
+            key={i}
+            cx={x(idx)}
+            cy={y(data[idx] ?? min)}
+            r="4"
+            fill="#ef4444"
+            stroke="#fff"
+            strokeWidth="1.5"
+          />
         ),
       )}
     </svg>

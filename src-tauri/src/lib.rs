@@ -1,4 +1,4 @@
-//! Aether Gaming Desktop — Tauri backend entry point.
+//! Vexel — Tauri backend entry point.
 //!
 //! This file wires modules together and registers Tauri commands.
 //! Business logic lives in the sibling modules:
@@ -47,7 +47,7 @@ pub fn trigger_mark_stutter_cli() {
                 println!("{}", resp.trim());
             }
             Err(e) => {
-                eprintln!("Aether Relay is not running or IPC unavailable: {e}");
+                eprintln!("Vexel is not running or IPC unavailable: {e}");
                 std::process::exit(1);
             }
         }
@@ -63,7 +63,7 @@ pub fn trigger_mark_stutter_cli() {
                 println!("{}", resp.trim());
             }
             Err(e) => {
-                eprintln!("Aether Relay is not running or IPC unavailable: {e}");
+                eprintln!("Vexel is not running or IPC unavailable: {e}");
                 std::process::exit(1);
             }
         }
@@ -146,7 +146,7 @@ pub fn run() {
             diagnostics::probe_surfaceflinger_fps,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Aether Gaming Desktop")
+        .expect("error while building Vexel")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 mapper::stop_mapper_on_exit(app);

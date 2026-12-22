@@ -1,48 +1,40 @@
-import React from 'react';
-import { Command } from 'lucide-react';
+import React from "react";
 
 interface ShortcutsPanelProps {
+  mod?: string;
   t: (key: any, values?: any) => string;
 }
 
-export function ShortcutsPanel({ t }: ShortcutsPanelProps) {
+export function ShortcutsPanel({ mod = "lalt,lsuper", t }: ShortcutsPanelProps) {
   return (
-    <section className="shortcuts-panel" aria-label={t('shortcuts')}>
-      <div className="section-title">
-        <div>
-          <Command size={18} />
-          <h3>{t('shortcuts')}</h3>
-        </div>
-      </div>
+    <section className="stack" aria-label={t("shortcuts")}>
       <div className="shortcut-grid">
         <div className="shortcut">
-          <kbd>Alt + F</kbd>
-          <span>{t('toggleFullscreen')}</span>
+          <kbd>{mod.replaceAll(",", " / ")} + F</kbd>
+          <span>{t("toggleFullscreen")}</span>
         </div>
         <div className="shortcut">
-          <kbd>Alt + O</kbd>
-          <span>{t('togglePhoneScreen')}</span>
+          <kbd>{mod.replaceAll(",", " / ")} + O</kbd>
+          <span>{t("togglePhoneScreen")}</span>
         </div>
         <div className="shortcut">
-          <kbd>Alt + Shift + O</kbd>
-          <span>{t('togglePhoneScreen')}</span>
+          <kbd>{mod.replaceAll(",", " / ")} + Shift + O</kbd>
+          <span>{t("togglePhoneScreen")}</span>
         </div>
         <div className="shortcut">
-          <kbd>Alt + ↑</kbd>
-          <span>{t('adjustVolume')}</span>
+          <kbd>{mod.replaceAll(",", " / ")} + ↑</kbd>
+          <span>{t("adjustVolume")}</span>
         </div>
         <div className="shortcut">
-          <kbd>Alt + ↓</kbd>
-          <span>{t('adjustVolume')}</span>
+          <kbd>{mod.replaceAll(",", " / ")} + ↓</kbd>
+          <span>{t("adjustVolume")}</span>
         </div>
         <div className="shortcut">
-          <kbd>Alt + I</kbd>
-          <span>{t('toggleFps')}</span>
+          <kbd>{mod.replaceAll(",", " / ")} + I</kbd>
+          <span>{t("toggleFps")}</span>
         </div>
       </div>
-      <div className="shortcut-note">
-        {t('shortcutNote')}
-      </div>
+      <div className="shortcut-note">{t("shortcutNote")}</div>
     </section>
   );
 }

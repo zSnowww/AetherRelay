@@ -1,7 +1,62 @@
 export type Locale = "es" | "en" | "zh-CN";
 
 const zh = {
-  appTitle: "Aether Relay",
+  mint: "Graphite Mint",
+  sessions: "会话",
+  deviceNav: "设备",
+  streams: "传输配置",
+  compactNav: "紧凑导航",
+  liveSession: "正在传输",
+  preparing: "准备中…",
+  advancedStream: "高级设置",
+  streamProfile: "传输配置",
+  nextStream: "更改在下次会话生效",
+  dualInput: "独立输入窗口",
+  deviceAlias: "设备别名",
+  saveStream: "保存当前设置",
+  useStream: "应用",
+  copyStream: "复制",
+  removeStream: "删除",
+  editStream: "重命名",
+  updateStream: "用当前设置替换",
+  bindStream: "仅限当前设备",
+  defaultsStream: "默认设置",
+  streamName: "配置名称",
+  invalidStream: "名称无效、重复或存储不可用",
+  overview: "概览",
+  computer: "电脑",
+  findText: "搜索",
+  rssNote: "RSS 包括共享页面",
+  trial: "临时测试",
+  restoreTrial: "结束测试并恢复",
+  pauseView: "暂停显示",
+  followLogs: "跟随",
+  generalNav: "常规",
+  aboutNav: "关于",
+  denseNav: "紧凑间距",
+  reconnecting: "正在重新连接…",
+  failedState: "错误",
+  bindingKind: "类型",
+  bindingKey: "按键",
+  overlayEdit: "编辑叠层",
+  changeDevice: "更改设备",
+  videoNav: "视频",
+  audioNav: "音频",
+  inputNav: "控制",
+  screenNav: "屏幕",
+  windowNav: "窗口",
+  lookNav: "外观",
+  updatesNav: "更新",
+  offLabel: "禁用",
+  detailsNav: "技术信息",
+  editProfile: "编辑",
+  purpose: "用途（可选）",
+  saveChanges: "保存修改",
+  probeFps: "测量呈现帧率",
+  overlayHelp: "拖动按键进行定位，按 Esc 关闭。",
+  desktopOnly: "请在 Vexel 桌面应用中打开。",
+  usbHelp: "未检测到 USB 调试接口。检查数据线和 USB 调试。",
+  appTitle: "Vexel",
   appDescriptionBefore: "借助开源项目",
   appDescriptionAfter: "，我们可以投射手机屏幕到电脑上，使用电脑的键鼠玩手机游戏！",
   selectDevice: "选择设备",
@@ -123,13 +178,13 @@ const zh = {
   ,phoneMemoryOptimal: "内存状态优良，不易发生掉帧或卡顿。"
   ,phoneMemoryWarning: "手机内存占用较高（>80%），建议清理手机后台避免游戏掉帧。"
   ,phoneMemoryUnavailable: "无法读取手机内存，请确认设备已连接并开启 USB 调试。"
-  ,noDeviceSelectedForMemory: "未选择手机。请在“镜像”页连接并选择手机以监控其 RAM。"
+  ,noDeviceSelectedForMemory: "未选择手机。请在“设备”页连接并选择手机以监控其 RAM。"
   ,phoneMemoryImpactExplainer: "提示：手机内存不足是手游掉帧、输入延迟和后台被杀的核心原因；电脑端主要负责音视频解码与键鼠转发。"
   ,pcMemoryTitle: "电脑主机内存 (Host PC RAM)"
   ,freeMemory: "{free} 可用"
-  ,phoneGameBoost: "游戏极速清理 (Game Boost)"
-  ,phoneGameBoostBtn: "释放手机内存"
-  ,phoneGameBoostDesc: "关闭 Android 后台闲置任务并清理应用缓存，为游戏释放最大运存并保持满帧运行。"
+  ,phoneGameBoost: "后台应用"
+  ,phoneGameBoostBtn: "强制停止所选应用"
+  ,phoneGameBoostDesc: "可能会丢失未保存的数据。"
   ,phoneGameBoostIdle: "未检测到可安全关闭的已知后台应用。游戏与当前前台应用不会被触碰。"
   ,phoneGameBoostResult: "已关闭 {count} 个后台应用 · 额外可用 {freed}"
   ,phoneProcessesTitle: "按内存排列的手机应用"
@@ -143,8 +198,8 @@ const zh = {
   ,phoneProcessSelect: "可关闭"
   ,phoneProcessesUnavailable: "没有可读取的第三方运行应用；不同 Android 厂商可能限制进程内存数据。"
   ,phoneProcessesConfirm: "是否关闭这些已选择的后台应用？{apps}"
-  ,phoneGameBoostRunning: "正在优化手机内存…"
-  ,phoneGameBoostSuccess: "游戏极速清理完成！手机运存已释放。"
+  ,phoneGameBoostRunning: "正在关闭…"
+  ,phoneGameBoostSuccess: "操作完成"
   ,phoneProcessTerminateConfirmTitle: "结束手机应用"
   ,phoneProcessTerminateConfirm: "确定要强制结束手机上的 {name}（PID {pid}，包名 {package}）吗？"
   ,phoneProcessSelectAll: "全选可清理"
@@ -185,7 +240,7 @@ const zh = {
   ,keymapperActiveBadge: "已激活"
   ,keymapperInactiveBadge: "未激活"
   ,transparencyBadge: "透明与安全"
-  ,transparencyHeroDesc: "Aether Relay 执行映射 App 的官方激活脚本，无需 Root，也不会危害您的手机安全与保修。"
+  ,transparencyHeroDesc: "Vexel 执行映射 App 的官方激活脚本，无需 Root，也不会危害您的手机安全与保修。"
   ,transparencyPoint1Title: "1. 为什么需要此脚本？"
   ,transparencyPoint1Desc: "出于安全考虑，Android 系统隔离了应用，不允许普通应用跨应用模拟键鼠点击。该脚本通过官方 ADB 调试接口，启动映射所需的输入服务。"
   ,transparencyPoint2Title: "2. 无需 Root，绝对安全"
@@ -238,8 +293,8 @@ const zh = {
   ,audioBufferDefault: "100 ms (默认均衡)"
   ,audioBufferHigh: "200 ms (平滑抗掉帧)"
   ,themeAccentLabel: "界面强调色"
-  ,themeAccentDesc: "为 Aether Relay 选择心仪的主题配色风格。"
-  ,themeLime: "Aether Lime (官方荧光绿)"
+  ,themeAccentDesc: "为 Vexel 选择心仪的主题配色风格。"
+  ,themeLime: "Lime"
   ,themeCyan: "Cyber Cyan (赛博青蓝)"
   ,themeViolet: "Stealth Violet (暗夜紫)"
   ,themePink: "Sakura Pink (樱花粉)"
@@ -284,7 +339,7 @@ const zh = {
   ,bufferJitterShort: "抖动缓冲"
   ,appNotInstalled: "设备未安装应用: {detail}"
   ,updateManagedExternally: "当前安装包平台不支持自动更新，请通过包管理器或 GitHub Releases 更新。"
-  ,updateInstalledRestart: "更新已安装，请重启 Aether Relay 以应用。"
+  ,updateInstalledRestart: "更新已安装，请重启 Vexel 以应用。"
   ,invalidInputError: "参数格式无效: {detail}"
   ,invalidPackageError: "Android 包名无效: {detail}"
   ,wirelessFailedError: "无线 ADB 操作失败: {detail}"
@@ -329,10 +384,10 @@ const zh = {
   ,virtualDisplayPackagePlaceholder: "例如 com.dts.freefiremax"
   ,dpiAuto: "自动"
   ,tuningTitle: "Android 可逆优化 (无 Root)"
-  ,tuningSubtitle: "每次修改前都会记录原值，可随时一键还原。"
+  ,tuningSubtitle: "更改会立即影响设备。仅恢复已记录的设置，不会撤销 AOT 编译。"
   ,tuningNoDevice: "连接并选择设备后可启用可逆优化。"
-  ,tuningRevertAll: "全部还原"
-  ,tuningReverted: "已还原此设备记录的所有优化"
+  ,tuningRevertAll: "恢复已记录的设置"
+  ,tuningReverted: "已请求恢复"
   ,tuningAnimationsLabel: "关闭系统动画"
   ,tuningAnimationsDesc: "将 window / transition / animator 缩放设为 0。"
   ,tuningFreezerLabel: "缓存应用冻结器"
@@ -368,7 +423,7 @@ const zh = {
   ,nativeEvdevOk: "evdev 就绪 ({count} 个输入设备可读)"
   ,nativeBindingsCount: "{count} 个按键映射"
   ,updateCheckFailed: "检查更新失败，请稍后重试"
-  ,checkForUpdatesDesc: "在 GitHub Releases 上检查是否有可用的新版 Aether Relay。"
+  ,checkForUpdatesDesc: "在 GitHub Releases 上检查是否有可用的新版 Vexel。"
   ,tabDiagnostics: "诊断"
   ,diagnosticsEyebrow: "会话遥测与故障排除"
   ,diagnosticsTitle: "会话诊断与延迟排查"
@@ -442,7 +497,62 @@ const zh = {
 } as const;
 
 const en: Record<keyof typeof zh, string> = {
-  appTitle: "Aether Relay",
+  mint: "Graphite Mint",
+  sessions: "Session",
+  deviceNav: "Devices",
+  streams: "Profiles",
+  compactNav: "Compact sidebar",
+  liveSession: "Streaming",
+  preparing: "Preparing…",
+  advancedStream: "Advanced settings",
+  streamProfile: "Stream profile",
+  nextStream: "Changes apply to the next session",
+  dualInput: "Separate input window",
+  deviceAlias: "Device alias",
+  saveStream: "Save current settings",
+  useStream: "Apply",
+  copyStream: "Duplicate",
+  removeStream: "Delete",
+  editStream: "Rename",
+  updateStream: "Replace with current settings",
+  bindStream: "Only for this device",
+  defaultsStream: "Defaults",
+  streamName: "Profile name",
+  invalidStream: "Invalid or duplicate name, or storage unavailable",
+  overview: "Overview",
+  computer: "Computer",
+  findText: "Search",
+  rssNote: "RSS includes shared pages",
+  trial: "Temporary test",
+  restoreTrial: "End test and restore",
+  pauseView: "Pause view",
+  followLogs: "Follow",
+  generalNav: "General",
+  aboutNav: "About",
+  denseNav: "Compact spacing",
+  reconnecting: "Reconnecting…",
+  failedState: "Error",
+  bindingKind: "Type",
+  bindingKey: "Key",
+  overlayEdit: "Edit overlay",
+  changeDevice: "Change device",
+  videoNav: "Video",
+  audioNav: "Audio",
+  inputNav: "Controls",
+  screenNav: "Display",
+  windowNav: "Window",
+  lookNav: "Appearance",
+  updatesNav: "Updates",
+  offLabel: "Disabled",
+  detailsNav: "Technical details",
+  editProfile: "Edit",
+  purpose: "Purpose (optional)",
+  saveChanges: "Save changes",
+  probeFps: "Measure presentation FPS",
+  overlayHelp: "Drag keys to position them. Press Esc to close.",
+  desktopOnly: "Open Vexel on your desktop.",
+  usbHelp: "No USB debugging interface detected. Check the data cable and USB debugging.",
+  appTitle: "Vexel",
   appDescriptionBefore: "Mirror Android to your computer with",
   appDescriptionAfter: " and play with keyboard and mouse.",
   selectDevice: "Select device",
@@ -469,7 +579,7 @@ const en: Record<keyof typeof zh, string> = {
   maxFps: "Max frame rate",
   videoBitrate: "Video bitrate",
   selectKeymapper: "Target Keymapper",
-  autoDetect: "Auto-detect (Recommended)",
+  autoDetect: "Automatic detection",
   ggMousePro: "GG Mouse Pro",
   pandaMousePro: "Panda Mouse Pro",
   pandaGamepadPro: "Panda Gamepad Pro",
@@ -481,11 +591,11 @@ const en: Record<keyof typeof zh, string> = {
   launchPmp: "Open selected Keymapper when mirroring starts",
   noKeyRepeatLabel: "Disable key repeat (--no-key-repeat)",
   turnScreenOff: "Turn phone screen off after starting",
-  mappingMode: "Keyboard & mouse mode",
+  mappingMode: "Control mode",
   mappingModeExternal: "External Android mapper",
-  mappingModeDirect: "Direct mirror / Native KBM",
+  mappingModeDirect: "Direct control",
   mappingModeExternalDesc: "Uses Panda, GG Mouse Pro, or Shizuku touch mapping. Mirroring stays unblocked.",
-  mappingModeDirectDesc: "Skips external mappers and sends scrcpy native keyboard and mouse input (-K -M).",
+  mappingModeDirectDesc: "Use keyboard and mouse input through scrcpy.",
   directModeBadge: "Direct input",
   directModeHint: "Native KBM mode without external mapper activation",
   mappingDescription: "Forwards all keyboard and mouse input directly to your phone as native hardware.",
@@ -572,13 +682,13 @@ const en: Record<keyof typeof zh, string> = {
   phoneMemoryOptimal: "Optimal memory headroom for smooth gaming.",
   phoneMemoryWarning: "High phone memory usage (>80%). Close background apps to prevent stuttering.",
   phoneMemoryUnavailable: "Unable to read phone memory. Ensure USB debugging is authorized.",
-  noDeviceSelectedForMemory: "No phone selected. Connect and select a device in the Mirror tab to monitor its RAM.",
+  noDeviceSelectedForMemory: "No phone selected. Connect and select a device in Devices to monitor its RAM.",
   phoneMemoryImpactExplainer: "Tip: Phone RAM bottlenecks cause GC pauses, input lag, and frame drops. The PC only handles video decoding and input forwarding.",
   pcMemoryTitle: "Host PC Memory (RAM)",
   freeMemory: "{free} available",
-  phoneGameBoost: "Game Boost (Phone Optimizer)",
-  phoneGameBoostBtn: "Boost Phone RAM",
-  phoneGameBoostDesc: "Terminate idle background tasks and purge caches on the Android device to maximize gaming FPS.",
+  phoneGameBoost: "Background apps",
+  phoneGameBoostBtn: "Force stop selection",
+  phoneGameBoostDesc: "Unsaved changes may be lost.",
   phoneGameBoostIdle: "No known background apps are safe to close. Your game and foreground app are left untouched.",
   phoneGameBoostResult: "Closed {count} background apps · {freed} newly available",
   phoneProcessesTitle: "Phone apps by memory use",
@@ -592,11 +702,11 @@ const en: Record<keyof typeof zh, string> = {
   phoneProcessSelect: "Selectable",
   phoneProcessesUnavailable: "No readable third-party running apps. Some Android vendors restrict per-process memory data.",
   phoneProcessesConfirm: "Close these selected background apps? {apps}",
-  phoneGameBoostRunning: "Optimizing phone memory...",
-  phoneGameBoostSuccess: "Game Boost complete! Phone memory freed.",
+  phoneGameBoostRunning: "Closing…",
+  phoneGameBoostSuccess: "Request completed",
   phoneProcessTerminateConfirmTitle: "Close phone application",
   phoneProcessTerminateConfirm: "Are you sure you want to force-stop {name} (PID {pid}, {package}) on the phone?",
-  phoneProcessSelectAll: "Select all optimizable",
+  phoneProcessSelectAll: "Select all eligible apps",
   phoneProcessDeselectAll: "Deselect all",
   phoneProcessClosed: "App closed on phone: {name}",
   presetAppsTitle: "Heavy Background Phone Apps",
@@ -634,7 +744,7 @@ const en: Record<keyof typeof zh, string> = {
   keymapperActiveBadge: "Active",
   keymapperInactiveBadge: "Not Activated",
   transparencyBadge: "Transparency & Security",
-  transparencyHeroDesc: "Aether Relay executes the official keymapper activation script without root access and without compromising device security.",
+  transparencyHeroDesc: "Vexel executes the official keymapper activation script without root access and without compromising device security.",
   transparencyPoint1Title: "1. Why is this script needed?",
   transparencyPoint1Desc: "For security, Android isolates apps and prevents standard apps from simulating PC keyboard and mouse input over games. The script grants required input injection permissions via ADB.",
   transparencyPoint2Title: "2. Zero Root & 100% Safe",
@@ -667,7 +777,7 @@ const en: Record<keyof typeof zh, string> = {
   settingsCategoryAppearance: "Interface & Themes",
   videoCodecLabel: "Video Codec",
   videoCodecDesc: "H.264 for universal compatibility; H.265 (HEVC) for lower bandwidth & less latency; AV1 for modern hardware.",
-  codecAuto: "Auto-detect (Recommended)",
+  codecAuto: "Automatic detection",
   codecH264: "H.264 (AVC, universal)",
   codecH265: "H.265 (HEVC, lower bitrate)",
   codecAV1: "AV1 (hardware AV1)",
@@ -687,8 +797,8 @@ const en: Record<keyof typeof zh, string> = {
   audioBufferDefault: "100 ms (Default balanced)",
   audioBufferHigh: "200 ms (Smooth & stable)",
   themeAccentLabel: "Accent Color",
-  themeAccentDesc: "Choose your favorite Aether accent color palette.",
-  themeLime: "Aether Lime (Official)",
+  themeAccentDesc: "Choose your favorite Vexel accent color palette.",
+  themeLime: "Lime",
   themeCyan: "Cyber Cyan",
   themeViolet: "Stealth Violet",
   themePink: "Sakura Pink",
@@ -701,7 +811,7 @@ const en: Record<keyof typeof zh, string> = {
   updatesCategory: "Software Updates",
   checkForUpdates: "Check for Updates",
   checkingForUpdates: "Checking for updates...",
-  appUpToDate: "Aether Relay is up to date (v{version})",
+  appUpToDate: "Vexel is up to date (v{version})",
   updateAvailable: "New version v{version} available!",
   downloadAndInstall: "Download & Install Now",
   downloadingUpdate: "Downloading update...",
@@ -733,7 +843,7 @@ const en: Record<keyof typeof zh, string> = {
   bufferJitterShort: "Jitter buffer",
   appNotInstalled: "App is not installed on the device: {detail}",
   updateManagedExternally: "Auto-update is not available for this package format. Update via your package manager or GitHub Releases.",
-  updateInstalledRestart: "Update installed. Restart Aether Relay to apply.",
+  updateInstalledRestart: "Update installed. Restart Vexel to apply.",
   invalidInputError: "Invalid input: {detail}",
   invalidPackageError: "Invalid Android package name: {detail}",
   wirelessFailedError: "Wireless ADB error: {detail}",
@@ -778,10 +888,10 @@ const en: Record<keyof typeof zh, string> = {
   virtualDisplayPackagePlaceholder: "e.g. com.dts.freefiremax",
   dpiAuto: "Auto",
   tuningTitle: "Reversible Android Tuning (Rootless)",
-  tuningSubtitle: "Every change records its prior value in a local ledger so you can revert everything.",
+  tuningSubtitle: "Changes affect the device immediately. Restore uses recorded values and cannot undo AOT compilation.",
   tuningNoDevice: "Connect and select a device to manage reversible tuning.",
-  tuningRevertAll: "Revert all",
-  tuningReverted: "Restored all recorded settings for this device",
+  tuningRevertAll: "Restore recorded settings",
+  tuningReverted: "Restore requested",
   tuningAnimationsLabel: "Disable system animations",
   tuningAnimationsDesc: "Sets window, transition, and animator scales to 0.",
   tuningFreezerLabel: "Cached apps freezer",
@@ -817,7 +927,7 @@ const en: Record<keyof typeof zh, string> = {
   nativeEvdevOk: "evdev ready ({count} readable input devices)",
   nativeBindingsCount: "{count} bindings",
   updateCheckFailed: "Could not check for updates. Try again later.",
-  checkForUpdatesDesc: "Check if newer versions of Aether Relay are available on GitHub Releases.",
+  checkForUpdatesDesc: "Check if newer versions of Vexel are available on GitHub Releases.",
   tabDiagnostics: "Diagnostics",
   diagnosticsEyebrow: "Session Telemetry & Troubleshooting",
   diagnosticsTitle: "Session Diagnostics & Stutter Toolkit",
@@ -891,7 +1001,62 @@ const en: Record<keyof typeof zh, string> = {
 };
 
 const es: Record<keyof typeof zh, string> = {
-  appTitle: "Aether Relay",
+  mint: "Graphite Mint",
+  sessions: "Sesión",
+  deviceNav: "Dispositivos",
+  streams: "Perfiles",
+  compactNav: "Barra compacta",
+  liveSession: "Transmitiendo",
+  preparing: "Preparando…",
+  advancedStream: "Ajustes avanzados",
+  streamProfile: "Perfil de transmisión",
+  nextStream: "Los cambios se aplican a la próxima sesión",
+  dualInput: "Ventana de entrada independiente",
+  deviceAlias: "Alias del dispositivo",
+  saveStream: "Guardar ajustes actuales",
+  useStream: "Aplicar",
+  copyStream: "Duplicar",
+  removeStream: "Eliminar",
+  editStream: "Renombrar",
+  updateStream: "Reemplazar con ajustes actuales",
+  bindStream: "Solo para este dispositivo",
+  defaultsStream: "Predeterminados",
+  streamName: "Nombre del perfil",
+  invalidStream: "Nombre inválido o repetido, o almacenamiento no disponible",
+  overview: "Resumen",
+  computer: "Computadora",
+  findText: "Buscar",
+  rssNote: "RSS incluye páginas compartidas",
+  trial: "Prueba temporal",
+  restoreTrial: "Finalizar prueba y restaurar",
+  pauseView: "Pausar vista",
+  followLogs: "Seguir",
+  generalNav: "General",
+  aboutNav: "Acerca de",
+  denseNav: "Espaciado compacto",
+  reconnecting: "Reconectando…",
+  failedState: "Error",
+  bindingKind: "Tipo",
+  bindingKey: "Tecla",
+  overlayEdit: "Editar superposición",
+  changeDevice: "Cambiar dispositivo",
+  videoNav: "Vídeo",
+  audioNav: "Audio",
+  inputNav: "Controles",
+  screenNav: "Pantalla",
+  windowNav: "Ventana",
+  lookNav: "Apariencia",
+  updatesNav: "Actualizaciones",
+  offLabel: "Desactivado",
+  detailsNav: "Información técnica",
+  editProfile: "Editar",
+  purpose: "Propósito (opcional)",
+  saveChanges: "Guardar cambios",
+  probeFps: "Medir FPS de presentación",
+  overlayHelp: "Arrastra las teclas para ubicarlas. Esc para cerrar.",
+  desktopOnly: "Abre Vexel en la aplicación de escritorio.",
+  usbHelp: "No se detectó la interfaz de depuración USB. Revisa el cable de datos y la depuración USB.",
+  appTitle: "Vexel",
   appDescriptionBefore: "Transmite la pantalla de tu Android con",
   appDescriptionAfter: " y juega con teclado y ratón en tu PC.",
   selectDevice: "Seleccionar dispositivo",
@@ -917,8 +1082,8 @@ const es: Record<keyof typeof zh, string> = {
   maxResolution: "Resolución máxima",
   maxFps: "FPS máximos",
   videoBitrate: "Bitrate de vídeo",
-  selectKeymapper: "Mapeador objetivo",
-  autoDetect: "Auto-detectar (Recomendado)",
+  selectKeymapper: "Mapeador",
+  autoDetect: "Detección automática",
   ggMousePro: "GG Mouse Pro",
   pandaMousePro: "Panda Mouse Pro",
   pandaGamepadPro: "Panda Gamepad Pro",
@@ -930,11 +1095,11 @@ const es: Record<keyof typeof zh, string> = {
   launchPmp: "Abrir el mapeador seleccionado al iniciar espejo",
   noKeyRepeatLabel: "Desactivar repetición de teclas (--no-key-repeat)",
   turnScreenOff: "Apagar la pantalla del móvil al iniciar",
-  mappingMode: "Modo de teclado y ratón",
-  mappingModeExternal: "Mapeador Android externo",
-  mappingModeDirect: "Espejo directo / KBM nativo",
-  mappingModeExternalDesc: "Compatible con Panda, GG Mouse Pro y Shizuku. Permite iniciar espejo sin bloqueo.",
-  mappingModeDirectDesc: "Omite mapeadores externos y envía entrada nativa scrcpy (-K -M).",
+  mappingMode: "Modo de control",
+  mappingModeExternal: "Mapeador Android",
+  mappingModeDirect: "Control directo",
+  mappingModeExternalDesc: "Usa Panda, GG Mouse Pro o Shizuku en el dispositivo. La activación es opcional.",
+  mappingModeDirectDesc: "Usa el teclado y el ratón a través de scrcpy.",
   directModeBadge: "Entrada directa",
   directModeHint: "Modo KBM nativo sin activar mapeador externo",
   mappingDescription: "Usa -K -M y --mouse-bind=++++:++++ enviando todos los clics y teclas como hardware físico.",
@@ -957,9 +1122,9 @@ const es: Record<keyof typeof zh, string> = {
   keyboardSettings: "Ajustes de teclado físico",
   toggleFps: "Mostrar / Ocultar FPS",
   shortcutNote: "En Linux/Windows pulsa Alt Izquierdo para liberar o capturar el cursor del ratón en cualquier momento.",
-  startMirror: "Iniciar Espejo",
+  startMirror: "Iniciar transmisión",
   startIndependentDisplay: "Iniciar Pantalla Independiente",
-  stopMirror: "Detener Espejo",
+  stopMirror: "Detener transmisión",
   activateApps: "Activar Mapeador",
   activatingApps: "Iniciando y activando el mapeador…",
   activationCommandCompleted: "Comando de activación ejecutado para {app}",
@@ -969,8 +1134,8 @@ const es: Record<keyof typeof zh, string> = {
   checkingEnvironment: "Comprobando entorno…",
   devicesFound: "Se encontraron {count} dispositivo(s) disponible(s)",
   noDevices: "No se encontraron dispositivos Android autorizados",
-  mirrorStarted: "Espejo iniciado · PID {pid}",
-  mirrorStopped: "Espejo detenido",
+  mirrorStarted: "Transmisión iniciada · PID {pid}",
+  mirrorStopped: "Transmisión detenida",
   mirrorWindowExited: "La ventana del espejo se cerró",
   officialWebsite: "Sitio web oficial",
   adbMissing: "No se encontró adb. Por favor, reinstala la aplicación.",
@@ -1016,18 +1181,18 @@ const es: Record<keyof typeof zh, string> = {
   processNotFound: "Proceso {pid} no encontrado.",
   terminateNotAvailable: "La terminación de procesos solo está disponible en Linux.",
   performanceNotAvailable: "El panel de rendimiento está disponible actualmente en Linux.",
-  phoneMemoryTitle: "RAM del Celular (Android)",
+  phoneMemoryTitle: "Memoria de Android",
   phoneMemoryDevice: "Dispositivo: {device}",
   phoneMemoryOptimal: "Memoria óptima para jugar sin tirones ni caídas de FPS.",
   phoneMemoryWarning: "Uso de memoria alto en el móvil (>80%). Cierra apps en segundo plano para evitar tirones.",
   phoneMemoryUnavailable: "No se pudo leer la memoria del celular. Verifica la depuración USB.",
-  noDeviceSelectedForMemory: "No hay celular seleccionado. Conecta uno en la pestaña Espejo para ver su RAM.",
+  noDeviceSelectedForMemory: "No hay celular seleccionado. Conecta uno en Dispositivos para ver su RAM.",
   phoneMemoryImpactExplainer: "Nota: La saturación de RAM en el celular es la causa principal de tirones y lag al jugar. El PC solo decodifica vídeo y envía teclas.",
-  pcMemoryTitle: "RAM del PC (Host)",
+  pcMemoryTitle: "Memoria de la computadora",
   freeMemory: "{free} disponible",
-  phoneGameBoost: "Game Boost (Optimizador Celular)",
-  phoneGameBoostBtn: "Liberar RAM Celular",
-  phoneGameBoostDesc: "Cierra procesos inactivos y purga cachés en segundo plano en Android para evitar caídas de FPS.",
+  phoneGameBoost: "Aplicaciones en segundo plano",
+  phoneGameBoostBtn: "Forzar cierre de la selección",
+  phoneGameBoostDesc: "Se pueden perder los cambios sin guardar.",
   phoneGameBoostIdle: "No hay apps conocidas que se puedan cerrar con seguridad. Tu juego y la app en primer plano no se tocan.",
   phoneGameBoostResult: "Cerradas {count} apps en segundo plano · {freed} liberados",
   phoneProcessesTitle: "Apps del celular por consumo de RAM",
@@ -1041,11 +1206,11 @@ const es: Record<keyof typeof zh, string> = {
   phoneProcessSelect: "Seleccionable",
   phoneProcessesUnavailable: "No hay apps de terceros activas que se puedan leer; algunos fabricantes restringen la RAM por proceso.",
   phoneProcessesConfirm: "¿Cerrar estas apps en segundo plano seleccionadas? {apps}",
-  phoneGameBoostRunning: "Optimizando memoria del celular...",
-  phoneGameBoostSuccess: "¡Game Boost completado! Memoria RAM liberada.",
+  phoneGameBoostRunning: "Cerrando…",
+  phoneGameBoostSuccess: "Solicitud completada",
   phoneProcessTerminateConfirmTitle: "Cerrar app del teléfono",
   phoneProcessTerminateConfirm: "¿Estás seguro de que deseas forzar el cierre de {name} (PID {pid}, {package}) en el teléfono?",
-  phoneProcessSelectAll: "Seleccionar optimizables",
+  phoneProcessSelectAll: "Seleccionar disponibles",
   phoneProcessDeselectAll: "Deseleccionar todo",
   phoneProcessClosed: "App cerrada en el teléfono: {name}",
   presetAppsTitle: "Apps Pesadas en Segundo Plano",
@@ -1075,7 +1240,7 @@ const es: Record<keyof typeof zh, string> = {
   activationStatusRunning: "Ejecutando activación…",
   activationStatusSuccess: "¡Mapeador activado correctamente!",
   activationStatusFailed: "Fallo durante la activación",
-  startMirrorNow: "Iniciar Espejo ahora",
+  startMirrorNow: "Iniciar transmisión ahora",
   copyLogs: "Copiar registro",
   logsCopied: "¡Copiado!",
   close: "Cerrar",
@@ -1083,7 +1248,7 @@ const es: Record<keyof typeof zh, string> = {
   keymapperActiveBadge: "Mapeador Activo",
   keymapperInactiveBadge: "No Activado",
   transparencyBadge: "Transparencia y Seguridad",
-  transparencyHeroDesc: "Aether Relay ejecuta el script oficial de activación del mapeador sin necesidad de root y sin comprometer la seguridad de tu dispositivo.",
+  transparencyHeroDesc: "Vexel ejecuta el script oficial de activación del mapeador sin necesidad de root y sin comprometer la seguridad de tu dispositivo.",
   transparencyPoint1Title: "1. ¿Por qué se necesita este script?",
   transparencyPoint1Desc: "Por motivos de seguridad, Android aísla aplicaciones y prohíbe que una app simule eventos de hardware (teclado y ratón de tu PC) sobre juegos. El script otorga los permisos necesarios mediante el puente ADB oficial.",
   transparencyPoint2Title: "2. Cero Root y 100% Seguro",
@@ -1136,8 +1301,8 @@ const es: Record<keyof typeof zh, string> = {
   audioBufferDefault: "100 ms (Equilibrado / Por defecto)",
   audioBufferHigh: "200 ms (Fluido y sin cortes)",
   themeAccentLabel: "Color de acento",
-  themeAccentDesc: "Elige tu paleta de acento favorita al estilo Aether.",
-  themeLime: "Aether Lime (Oficial)",
+  themeAccentDesc: "Elige tu paleta de acento favorita al estilo Vexel.",
+  themeLime: "Lime",
   themeCyan: "Cyber Cyan (Cian)",
   themeViolet: "Stealth Violet (Violeta)",
   themePink: "Sakura Pink (Rosa)",
@@ -1150,7 +1315,7 @@ const es: Record<keyof typeof zh, string> = {
   updatesCategory: "Actualizaciones de software",
   checkForUpdates: "Buscar actualizaciones",
   checkingForUpdates: "Buscando actualizaciones...",
-  appUpToDate: "Aether Relay está actualizado (v{version})",
+  appUpToDate: "Vexel está actualizado (v{version})",
   updateAvailable: "¡Nueva versión v{version} disponible!",
   downloadAndInstall: "Descargar e instalar ahora",
   downloadingUpdate: "Descargando actualización...",
@@ -1182,7 +1347,7 @@ const es: Record<keyof typeof zh, string> = {
   bufferJitterShort: "Búfer jitter",
   appNotInstalled: "La aplicación no está instalada en el dispositivo: {detail}",
   updateManagedExternally: "La actualización automática no está disponible para este paquete. Actualiza desde tu gestor o GitHub Releases.",
-  updateInstalledRestart: "Actualización instalada. Reinicia Aether Relay para aplicarla.",
+  updateInstalledRestart: "Actualización instalada. Reinicia Vexel para aplicarla.",
   invalidInputError: "Entrada inválida: {detail}",
   invalidPackageError: "Paquete Android inválido: {detail}",
   wirelessFailedError: "Error de ADB inalámbrico: {detail}",
@@ -1227,10 +1392,10 @@ const es: Record<keyof typeof zh, string> = {
   virtualDisplayPackagePlaceholder: "ej. com.dts.freefiremax",
   dpiAuto: "Automático",
   tuningTitle: "Tuning Android Reversible (Sin Root)",
-  tuningSubtitle: "Cada ajuste guarda el valor previo en un registro local para revertir todo en un clic.",
+  tuningSubtitle: "Los cambios afectan al dispositivo de inmediato. La restauración usa valores registrados y no deshace la compilación AOT.",
   tuningNoDevice: "Conecta y selecciona un dispositivo para gestionar ajustes reversibles.",
-  tuningRevertAll: "Revertir todo",
-  tuningReverted: "Se restauraron todos los ajustes registrados del dispositivo",
+  tuningRevertAll: "Restaurar ajustes registrados",
+  tuningReverted: "Restauración solicitada",
   tuningAnimationsLabel: "Desactivar animaciones",
   tuningAnimationsDesc: "Pone en 0 window, transition y animator scale.",
   tuningFreezerLabel: "Congelador de apps en caché",
@@ -1244,10 +1409,10 @@ const es: Record<keyof typeof zh, string> = {
   tuningRestrictedBadge: "Restringida",
   tuningActiveBadge: "Activo",
   mapperFailedError: "Error de mapeador nativo: {detail}",
-  mappingModeNative: "Mapeador PC nativo",
+  mappingModeNative: "Mapeador de PC",
   mappingModeNativeDesc: "Inyecta toques por el canal de control scrcpy con evdev en Linux. Sin apps mapeadoras en Android.",
   nativeModeBadge: "Mapeo nativo",
-  nativeMapperTitle: "Mapeador Nativo de Escritorio",
+  nativeMapperTitle: "Editor del mapeador de PC",
   nativeMapperStart: "Iniciar mapeador",
   nativeMapperStop: "Detener mapeador",
   nativeMapperRunning: "Activo",
@@ -1266,7 +1431,7 @@ const es: Record<keyof typeof zh, string> = {
   nativeEvdevOk: "evdev listo ({count} dispositivos de entrada legibles)",
   nativeBindingsCount: "{count} teclas",
   updateCheckFailed: "No se pudo comprobar actualizaciones. Inténtalo más tarde.",
-  checkForUpdatesDesc: "Comprueba si hay nuevas versiones de Aether Relay disponibles en GitHub Releases.",
+  checkForUpdatesDesc: "Comprueba si hay nuevas versiones de Vexel disponibles en GitHub Releases.",
   tabDiagnostics: "Diagnóstico",
   diagnosticsEyebrow: "Telemetría de Sesión y Diagnóstico",
   diagnosticsTitle: "Diagnóstico de Sesión y Tirones",
@@ -1285,7 +1450,7 @@ const es: Record<keyof typeof zh, string> = {
   activeDecoderTitle: "Decodificador Host",
   displayBackendTitle: "Backend de Pantalla",
   compositorBindHint: "Atajo global en juego (Hyprland): bind = $mainMod SHIFT, S, exec, aether-relay --mark-stutter",
-  markStutterButton: "Marcar Tirón / Stutter",
+  markStutterButton: "Marcar incidencia",
   markStutterTip: "Guarda un bookmark con las muestras de los 60s previos y 30s posteriores al incidente",
   stutterMarkedNotice: "Tirón registrado con éxito (recopilando ventana de 30s posteriores)",
   bookmarksTitle: "Incidentes de Tirones Registrados",
@@ -1301,13 +1466,13 @@ const es: Record<keyof typeof zh, string> = {
   filterEncoder: "Pipeline / Códec",
   clearLogs: "Limpiar Vista",
   logsEmpty: "Sin logs todavía. Inicia el espejo para ver los eventos en vivo.",
-  baselinePresetTitle: "Preset de Control Baseline",
+  baselinePresetTitle: "Configuración de referencia",
   baselinePresetDesc: "Aplica 1920px max, 60 FPS, H.264, 8 Mbps, Audio OFF y Buffer 0ms para aislar variables.",
   applyBaselineButton: "Aplicar Preset de Control",
   baselineApplied: "Preset de control 8 Mbps H.264 aplicado",
-  gamingProfileTitle: "Perfil Juego (Gama de Entrada)",
+  gamingProfileTitle: "Perfil para equipos de entrada",
   gamingProfileDesc: "Para chips de entrada con 4 GB de RAM: 1600px, 60 FPS, H.264 a 8 Mbps, codificador en tiempo real y pantalla del teléfono apagada para reducir el calor.",
-  applyGamingProfile: "Aplicar Perfil",
+  applyGamingProfile: "Aplicar perfil",
   gamingProfileApplied: "Perfil de juego para gama de entrada aplicado",
   lowLatencyEncoderLabel: "Codificador en Tiempo Real",
   lowLatencyEncoderDesc: "Pide al codificador del teléfono prioridad de tiempo real y que no acumule frames. Los codificadores que no lo soportan lo ignoran.",
@@ -1328,7 +1493,7 @@ const es: Record<keyof typeof zh, string> = {
   internalError: "Error interno: {detail}",
   forceWaylandOption: "Forzar Wayland Nativo (SDL_VIDEODRIVER=wayland)",
   forceWaylandDesc: "Bypasa XWayland en Linux / Hyprland para comprobar si elimina micro-tirones de pacing.",
-  videoBufferOption: "Buffer de Jitter de Video",
+  videoBufferOption: "Búfer de vídeo",
   videoBufferJitterDesc: "Default es 0 ms para menor latencia; prueba 10 ms o 20 ms para absorber jitter USB.",
   guideTitle: "Guía de Aislamiento: ¿Delay de Video o Cola de Input?",
   guideStep1Title: "Prueba 1: Toque Físico vs WASD",

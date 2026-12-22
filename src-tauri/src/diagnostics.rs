@@ -91,14 +91,7 @@ pub(crate) fn redact_string(input: &str, serial: &str) -> String {
 
     // 1. Mask device serial
     if !serial.is_empty() {
-        if serial.len() >= 6 {
-            let prefix = &serial[..3];
-            let suffix = &serial[serial.len() - 3..];
-            let masked = format!("{}***{}", prefix, suffix);
-            result = result.replace(serial, &masked);
-        } else {
-            result = result.replace(serial, "***");
-        }
+        result = result.replace(serial, "***");
     }
 
     // 2. Redact Linux / Unix home directories and usernames
@@ -1008,8 +1001,9 @@ pub(crate) fn export_diagnostics_json(
         recent_logs: full_logs,
     };
 
-    let raw_json = serde_json::to_string_pretty(&export).map_err(|e| e.to_string())?;
-    Ok(redact_string(&raw_json, &tracker.device_serial))
+    let mut report = serde_json::to_value(&export).map_err(|e| e.to_string())?;
+    sanitize_report(&mut report, &tracker.device_serial);
+    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())
 }
 
 #[derive(serde::Serialize, Clone, Debug)]
@@ -1150,7 +1144,7 @@ mod tests {
         let serial = "ATEHBB5516900383";
         let text = format!("Connecting device {}", serial);
         let redacted = redact_string(&text, serial);
-        assert_eq!(redacted, "Connecting device ATE***383");
+        assert_eq!(redacted, "Connecting device ***");
     }
 
     #[test]
@@ -1269,4 +1263,28 @@ mod tests {
         assert_eq!(diag_res.scrcpy.warning_count, 3);
         assert_eq!(diag_res.scrcpy.observed_dropped_frames, Some(2));
     }
+}
+
+fn sanitize_report(value: &mut serde_json::Value, serial: &str) {
+    match value {
+        serde_json::Value::String(text) => {
+            let lower = text.to_ascii_lowercase();
+            if ["bearer ", "password", "token", "authorization:", "secret", "api_key", "api-key", "pairing code"]
+                .iter().any(|word| lower.contains(word)) {
+                *text = "[redacted]".into();
+            } else {
+                *text = redact_string(text, serial);
+            }
+        }
+        serde_json::Value::Array(values) => values.iter_mut().for_each(|v| sanitize_report(v, serial)),
+        serde_json::Value::Object(map) => map.values_mut().for_each(|v| sanitize_report(v, serial)),
+        _ => {}
+    }
+}
+
+#[test]
+fn export_redacts_nested_values_without_mutating_schema() {
+    let mut report = serde_json::json!({"id": 10, "logs": ["token=example", "id"]});
+    sanitize_report(&mut report, "id");
+    assert_eq!(report, serde_json::json!({"id": 10, "logs": ["[redacted]", "***"]}));
 }

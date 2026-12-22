@@ -25,7 +25,7 @@ import type {
 
 function invokeDesktop<T>(command: string, args?: Record<string, unknown>) {
   if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) {
-    return Promise.reject(new Error("Esta función está disponible al abrir Aether Relay como aplicación de escritorio."));
+    return Promise.reject(new Error("Esta función está disponible al abrir Vexel como aplicación de escritorio."));
   }
   return invoke<T>(command, args);
 }

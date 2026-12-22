@@ -62,14 +62,14 @@
 .modal-app-tag, .modal-serial-tag {
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .modal-app-tag {
   background: var(--lime-soft);
-  color: #d7f568;
-  border: 1px solid rgba(197, 240, 21, 0.2);
+  color: var(--lime);
+  border: 1px solid color-mix(in srgb,var(--lime) 20%, transparent);
 }
 .modal-serial-tag {
   background: rgba(255, 255, 255, 0.04);
@@ -115,7 +115,7 @@
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--text-subtle);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   cursor: pointer;
   transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 140ms var(--ease-out);
@@ -133,7 +133,7 @@
 .tab-pill {
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 12px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-muted);
 }
@@ -166,7 +166,7 @@
   border: 1px solid var(--border);
   background: #18181b;
   color: var(--text-subtle);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
 }
@@ -174,12 +174,12 @@
   border-color: var(--lime);
   color: #111;
   background: var(--lime);
-  box-shadow: 0 0 12px rgba(197, 240, 21, 0.5);
+  box-shadow:none;
 }
 .step-item.done .step-marker {
-  border-color: rgba(197, 240, 21, 0.5);
+  border-color: color-mix(in srgb,var(--lime) 50%, transparent);
   color: #111;
-  background: #c5f015;
+  background: var(--lime);
 }
 .step-item.error .step-marker {
   border-color: var(--danger);
@@ -187,7 +187,7 @@
   background: var(--danger);
 }
 .step-label {
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--text-subtle);
   line-height: 1.25;
 }
@@ -196,7 +196,7 @@
   font-weight: 650;
 }
 .step-item.done .step-label {
-  color: #d7f568;
+  color: var(--lime);
 }
 .step-item.error .step-label {
   color: #fda4af;
@@ -208,17 +208,17 @@
   padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid var(--border);
-  font-size: 11px;
+  font-size: 12px;
 }
 .activation-banner.running {
-  border-color: rgba(197, 240, 21, 0.25);
-  background: rgba(197, 240, 21, 0.05);
-  color: #d7f568;
+  border-color: color-mix(in srgb,var(--lime) 25%, transparent);
+  background: color-mix(in srgb,var(--lime) 5%, transparent);
+  color: var(--lime);
 }
 .activation-banner.success {
-  border-color: rgba(197, 240, 21, 0.4);
-  background: rgba(197, 240, 21, 0.1);
-  color: #e4f995;
+  border-color: color-mix(in srgb,var(--lime) 40%, transparent);
+  background: color-mix(in srgb,var(--lime) 10%, transparent);
+  color: var(--lime);
 }
 .activation-banner.error {
   border-color: rgba(251, 113, 133, 0.4);
@@ -231,11 +231,11 @@
   gap: 2px;
 }
 .banner-copy strong {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .banner-copy span {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 .terminal-wrapper {
   border: 1px solid var(--border);
@@ -264,7 +264,7 @@
 .dot.yellow { background: #eab308; }
 .dot.green { background: #22c55e; }
 .terminal-title code {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-subtle);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -277,13 +277,13 @@
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.03);
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
   transition: color 140ms ease, border-color 140ms ease;
 }
 .terminal-copy-btn:hover {
   color: var(--lime);
-  border-color: rgba(197, 240, 21, 0.3);
+  border-color: color-mix(in srgb,var(--lime) 30%, transparent);
 }
 .terminal-logs {
   padding: 12px 14px;
@@ -291,7 +291,7 @@
   max-height: 240px;
   overflow-y: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .terminal-empty {
@@ -318,60 +318,8 @@
 .log-line.error .log-msg {
   color: #fb7185;
 }
-.transparency-hero {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(197, 240, 21, 0.2);
-  background: rgba(197, 240, 21, 0.04);
-}
-.transparency-hero .hero-icon {
-  color: var(--lime);
-  flex: 0 0 auto;
-}
-.transparency-hero h4 {
-  font-size: 13px;
-  font-weight: 700;
-  color: #e4f995;
-  margin-bottom: 3px;
-}
-.transparency-hero p {
-  font-size: 11px;
-  color: var(--text-muted);
-  line-height: 1.45;
-}
-.transparency-cards {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-.transparency-card {
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.018);
-}
-.transparency-card .card-header {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 6px;
-  color: var(--lime);
-}
-.transparency-card h5 {
-  font-size: 11.5px;
-  font-weight: 650;
-  color: #f4f4f5;
-  margin: 0;
-}
-.transparency-card p {
-  font-size: 10.5px;
-  color: var(--text-muted);
-  line-height: 1.45;
-  margin: 0;
-}
+.transparency-view p{color:var(--text-secondary);font-size:13px;line-height:1.5;white-space:pre-line}
+.transparency-view section{padding-block:8px}
 .modal-footer {
   display: flex;
   align-items: center;
@@ -391,13 +339,13 @@
   border-radius: 7px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   transition: color 140ms ease, border-color 140ms ease;
 }
 .modal-secondary-link:hover {
   color: var(--lime);
-  border-color: rgba(197, 240, 21, 0.3);
+  border-color: color-mix(in srgb,var(--lime) 30%, transparent);
 }
 .footer-right {
   display: flex;

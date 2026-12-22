@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Added named stream profiles, device aliases, searchable process tables and pause, follow and search controls for the log console.
 - **Input / Mapping Mode Coexistence**: Added explicit `mappingMode` selector (`external` for Panda / GG Mouse Pro / Shizuku and `direct` for pure scrcpy `-K -M` mirroring without mapper activation). Mirroring is no longer hard-locked behind external activation when ADB, scrcpy, and an authorized device are ready.
 - **No Key Repeat Option**: Added `noKeyRepeat` toggle passing `--no-key-repeat` to scrcpy for games affected by OS key repeat.
 - **Missing Mirror Controls Exposed**: Added `Panda Gamepad Pro` and `Panda Touch Pro` to the target keymapper selector, plus `Start fullscreen` and `Open selected Keymapper when mirroring starts` toggles.
@@ -29,18 +30,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `SurfaceFlinger --latency` FPS fallback (`probe_surfaceflinger_fps`, using `frameReadyTime` column 3 when presentation timestamps are stuck) and Android 15 `cmd game list-modes` fix in `tuning.rs`.
 
 ### Changed
+- Vexel introduces Graphite Mint, persistent desktop navigation, a session action bar, categorized settings and separate device and resource views. Existing application identifiers and preferences remain in place.
+- Graphite Mint Flat replaces nested panels with compact memory and telemetry readings, shared stream fields, a binding table, a settings index and a single console toolbar. Profiles now support editing without changing the current session.
+- Diagnostics changes now stay temporary. Missing samples no longer imply healthy thermals or memory pressure.
 - **Graceful scrcpy Shutdown & Anti-Orphan Supervision**: On Unix, stopping the mirror now sends `SIGTERM` with an 800 ms wait before falling back to `SIGKILL` (also invoked on app exit), wraps Linux stdout with `stdbuf -oL` when available for line-buffered telemetry, and sets `PR_SET_PDEATHSIG` to prevent orphan processes.
 - **Parallel Icon Extraction**: `list_phone_processes` now fetches all APK paths in a single `pm list packages -f` call and extracts uncached icons across up to 4 concurrent worker threads.
 - **Honest Defaults & Diagnostics**: `launchPandaMousePro` defaults to `false` so starting a mirror does not yank focus from an already-running game; jitter buffer pills only update `videoBufferMs`; `.deb` / `TargetsNotFound` updater responses report that updates are managed externally instead of claiming the app is up to date; `updateInstalledRestart` asks the user to restart.
 - **UI Polish, Contrast & Accessibility**: Upgraded `--text-subtle` (`#9ca3af`) and `--text-muted` (`#bdbdc7`) to meet WCAG AA contrast across all 5 themes, replaced `transition: all` with explicit properties using `--ease-out`, gated hover lifts behind `@media (hover: hover) and (pointer: fine)`, added `:active` press feedback and `prefers-reduced-motion`, removed infinite button/dot pulses and decorative emojis/`Sparkles`, added `Escape` dismissal to `ActivationModal`, synced `<html lang>`, replaced all em dashes (`--` or punctuation), localized remaining hardcoded strings, and added responsive mobile layout refinements.
 
 ### Fixed
+- Corrected long-edge resolution labels, duplicate startup probes and accidental Enter confirmation in destructive dialogs.
+- Prevented pending session reads from reporting an unexpected exit after stopping scrcpy.
 - **Keymapper Detection & Error Reporting**: Distinguished privileged daemon markers (`inject_server`, `chaozhuo`, `shizuku_server`, or `shell`/`root`/`app_process` rows) from plain `u0_a*` UI processes; made explicit uninstalled target selection return `E_MAPPER_MISSING`; added fallback from failed Shizuku scripts to `target.script_paths` for GG Mouse Pro; removed the error-suppression bypass so failed activations return `E_MAPPER_ACTIVATE`.
 - **Phone Icon Cache & Shell Safety**: Keyed `ICON_CACHE` by `(serial, package)`, added single-quote shell escaping for APK and zip entry paths, and replaced hardcoded Spanish errors in `boost_phone_memory` and `kill_phone_apps` with stable error codes (`E_APP_NOT_INSTALLED`, `E_APP_FOREGROUND`, `E_APP_PROTECTED`, `E_APP_CLOSE`).
 - **Device State Labels**: `DeviceList` now displays localized `Offline` and `No permissions` states instead of labeling every non-`device` state as unauthorized.
 - **--start-app Hygiene**: Direct mode never invokes `--start-app`, and external mode only invokes `--start-app` when explicitly requested (or when `virtualDisplay` specifies a package).
 
 ### Security
+- Keep host command lines out of process IPC, restrict termination of desktop and streaming services, and redact sensitive strings before serializing diagnostic reports.
 - **CSP & Release Devtools**: Configured an explicit Tauri Content Security Policy compatible with the Next.js static export and GitHub Releases updater, removed `"devtools": true` from `tauri.conf.json`, and removed unconditional `devtools` feature from `src-tauri/Cargo.toml`.
 
 ## [0.3.0] - 2026-11-19

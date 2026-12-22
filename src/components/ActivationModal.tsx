@@ -1,19 +1,20 @@
+import { useDialogFocus } from "../hooks/useDialogFocus";
 import React, { useState, useEffect, useRef } from "react";
-import { 
-  CheckCircle2, 
-  XCircle, 
-  Loader2, 
-  Terminal, 
-  ShieldCheck, 
-  Copy, 
-  Check, 
-  RefreshCw, 
-  X, 
+import {
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  Terminal,
+  ShieldCheck,
+  Copy,
+  Check,
+  RefreshCw,
+  X,
   MonitorPlay,
   Lock,
   Cpu,
   RotateCcw,
-  Code
+  Code,
 } from "lucide-react";
 import type { ActivationLog } from "../types";
 import type { MessageKey } from "../i18n";
@@ -81,6 +82,7 @@ export function ActivationModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, status, onClose]);
 
+  const focusRoot = useDialogFocus(isOpen);
   if (!isOpen) return null;
 
   const handleCopyLogs = () => {
@@ -105,7 +107,13 @@ export function ActivationModal({
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="activation-modal-title">
+    <div
+      ref={focusRoot}
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="activation-modal-title"
+    >
       <div className="activation-modal">
         {/* Header */}
         <div className="modal-header">
@@ -120,10 +128,10 @@ export function ActivationModal({
             {appName && <span className="modal-app-tag">{appName}</span>}
             {serial && <span className="modal-serial-tag">{serial}</span>}
           </div>
-          <button 
-            type="button" 
-            className="modal-close-btn" 
-            onClick={onClose} 
+          <button
+            type="button"
+            className="modal-close-btn"
+            onClick={onClose}
             disabled={status === "running"}
             aria-label={t("close")}
           >
@@ -133,8 +141,8 @@ export function ActivationModal({
 
         {/* Navigation Tabs */}
         <div className="modal-tabs">
-          <button 
-            type="button" 
+          <button
+            type="button"
             className={`modal-tab ${activeTab === "console" ? "active" : ""}`}
             onClick={() => setActiveTab("console")}
           >
@@ -142,8 +150,8 @@ export function ActivationModal({
             <span>{t("tabLiveConsole")}</span>
             {logs.length > 0 && <span className="tab-pill">{logs.length}</span>}
           </button>
-          <button 
-            type="button" 
+          <button
+            type="button"
             className={`modal-tab ${activeTab === "transparency" ? "active" : ""}`}
             onClick={() => setActiveTab("transparency")}
           >
@@ -163,8 +171,8 @@ export function ActivationModal({
                 const isError = currentStepIndex === idx && status === "failed";
 
                 return (
-                  <div 
-                    key={st.key} 
+                  <div
+                    key={st.key}
                     className={`step-item ${isDone ? "done" : ""} ${isCurrent ? "current" : ""} ${isError ? "error" : ""}`}
                   >
                     <div className="step-marker">
@@ -185,7 +193,9 @@ export function ActivationModal({
                 <Loader2 size={16} className="spin" />
                 <div className="banner-copy">
                   <strong>{t("activationStatusRunning")}</strong>
-                  <span>{t("elapsedTime")}: {formatElapsed(elapsed)}</span>
+                  <span>
+                    {t("elapsedTime")}: {formatElapsed(elapsed)}
+                  </span>
                 </div>
               </div>
             )}
@@ -213,20 +223,10 @@ export function ActivationModal({
             {/* Terminal Console Box */}
             <div className="terminal-wrapper">
               <div className="terminal-bar">
-                <div className="terminal-dots">
-                  <span className="dot red" />
-                  <span className="dot yellow" />
-                  <span className="dot green" />
-                </div>
                 <div className="terminal-title">
                   <code>adb shell: {appName || "Keymapper"}</code>
                 </div>
-                <button 
-                  type="button" 
-                  className="terminal-copy-btn" 
-                  onClick={handleCopyLogs}
-                  title={t("copyLogs")}
-                >
+                <button type="button" className="terminal-copy-btn" onClick={handleCopyLogs} title={t("copyLogs")}>
                   {copied ? <Check size={12} /> : <Copy size={12} />}
                   <span>{copied ? t("logsCopied") : t("copyLogs")}</span>
                 </button>
@@ -254,55 +254,24 @@ export function ActivationModal({
         {/* Tab 2: Security & Transparency Details */}
         {activeTab === "transparency" && (
           <div className="modal-body transparency-view">
-            <div className="transparency-hero">
-              <ShieldCheck size={28} className="hero-icon" />
-              <div>
-                <h4>{t("transparencyBadge")}</h4>
-                <p>{t("transparencyHeroDesc")}</p>
-              </div>
-            </div>
-
-            <div className="transparency-cards">
-              <div className="transparency-card">
-                <div className="card-header">
-                  <Lock size={16} />
-                  <h5>{t("transparencyPoint2Title")}</h5>
-                </div>
-                <p>{t("transparencyPoint2Desc")}</p>
-              </div>
-
-              <div className="transparency-card">
-                <div className="card-header">
-                  <Cpu size={16} />
-                  <h5>{t("transparencyPoint3Title")}</h5>
-                </div>
-                <p>{t("transparencyPoint3Desc")}</p>
-              </div>
-
-              <div className="transparency-card">
-                <div className="card-header">
-                  <RotateCcw size={16} />
-                  <h5>{t("transparencyPoint4Title")}</h5>
-                </div>
-                <p>{t("transparencyPoint4Desc")}</p>
-              </div>
-
-              <div className="transparency-card">
-                <div className="card-header">
-                  <Code size={16} />
-                  <h5>{t("transparencyCommandsTitle")}</h5>
-                </div>
-                <p style={{ whiteSpace: "pre-line" }}>{t("transparencyCommandsDesc")}</p>
-              </div>
-            </div>
+            <h4>{t("transparencyBadge")}</h4>
+            <p>{t("transparencyHeroDesc")}</p>
+            {(
+              ["transparencyPoint2", "transparencyPoint3", "transparencyPoint4", "transparencyCommands"] as const
+            ).map((prefix) => (
+              <section key={prefix}>
+                <h5>{t(`${prefix}Title`)}</h5>
+                <p>{t(`${prefix}Desc`)}</p>
+              </section>
+            ))}
           </div>
         )}
 
         {/* Modal Footer Actions */}
         <div className="modal-footer">
           <div className="footer-left">
-            <button 
-              type="button" 
+            <button
+              type="button"
               className="modal-secondary-link"
               onClick={() => setActiveTab(activeTab === "console" ? "transparency" : "console")}
             >
@@ -342,12 +311,7 @@ export function ActivationModal({
               </button>
             )}
 
-            <button 
-              type="button" 
-              className="secondary" 
-              onClick={onClose} 
-              disabled={status === "running"}
-            >
+            <button type="button" className="secondary" onClick={onClose} disabled={status === "running"}>
               {t("close")}
             </button>
           </div>

@@ -469,7 +469,7 @@ pub(crate) fn set_temp_resolution(
          wm size reset\n\
          wm density reset\n\
          rm -f {GUARDA_HB_PATH} {GUARDA_SCRIPT_PATH}\n\
-         cmd notification post -S bigtext -t 'Aether Relay' aether_guarda 'Resolution reverted automatically' 2>/dev/null || true\n"
+         cmd notification post -S bigtext -t 'Vexel' aether_guarda 'Resolution reverted automatically' 2>/dev/null || true\n"
     );
     let setup_cmd = format!(
         "cat <<'EOF' > {GUARDA_SCRIPT_PATH}\n{script}EOF\nchmod 700 {GUARDA_SCRIPT_PATH}\nsetsid nohup sh {GUARDA_SCRIPT_PATH} >/dev/null 2>&1 &"

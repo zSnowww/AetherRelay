@@ -1,38 +1,58 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { desktopApi } from "../api";
 import type { MirrorState } from "../types";
 
 export function useMirror() {
-  const [mirror, setMirror] = useState<MirrorState>({ running: false, pid: null, serial: null });
+  const [mirror, update] = useState<MirrorState>({ running: false, pid: null, serial: null });
   const [hasExitedUnexpectedly, setHasExitedUnexpectedly] = useState(false);
+  const current = useRef(mirror);
+  const revision = useRef(0);
+  const changing = useRef(false);
+
+  const accept = useCallback((state: MirrorState) => {
+    const old = current.current;
+    if (state.running === old.running && state.pid === old.pid && state.serial === old.serial) return;
+    current.current = state;
+    update(state);
+  }, []);
 
   const syncMirrorState = useCallback(async () => {
-    try {
-      const state = await desktopApi.state();
-      if (mirror.running && !state.running) {
-        setHasExitedUnexpectedly(true);
+    if (changing.current) return;
+    const request = ++revision.current;
+    const state = await desktopApi.state();
+    if (request !== revision.current) return;
+    if (current.current.running && !state.running) setHasExitedUnexpectedly(true);
+    accept(state);
+  }, [accept]);
+
+  // Invalidate reads already in flight before starting or stopping scrcpy.
+  const changeMirror = useCallback(
+    async (command: () => Promise<MirrorState>) => {
+      changing.current = true;
+      revision.current++;
+      try {
+        const state = await command();
+        setHasExitedUnexpectedly(false);
+        accept(state);
+        return state;
+      } finally {
+        changing.current = false;
       }
-      setMirror(state);
-      return state;
-    } catch {
-      return mirror;
-    }
-  }, [mirror.running, mirror]);
+    },
+    [accept],
+  );
 
   useEffect(() => {
-    const handleFocus = () => { void syncMirrorState(); };
-    window.addEventListener("focus", handleFocus);
-    
-    let timer: number | undefined;
-    if (mirror.running) {
-      timer = window.setInterval(() => { void syncMirrorState(); }, 750);
-    }
-    
+    const refresh = () => {
+      void syncMirrorState().catch(() => {});
+    };
+    window.addEventListener("focus", refresh);
+    const timer = mirror.running ? window.setInterval(refresh, 750) : undefined;
     return () => {
-      if (timer) window.clearInterval(timer);
-      window.removeEventListener("focus", handleFocus);
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
     };
   }, [mirror.running, syncMirrorState]);
 
-  return { mirror, setMirror, syncMirrorState, hasExitedUnexpectedly, setHasExitedUnexpectedly };
+  return { mirror, changeMirror, syncMirrorState, hasExitedUnexpectedly, setHasExitedUnexpectedly };
 }

@@ -1,3 +1,4 @@
+import {useDialogFocus} from "../hooks/useDialogFocus"
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Usb, Wifi, WifiOff, X } from "lucide-react";
 import { desktopApi } from "../api";
@@ -60,6 +61,7 @@ export function WirelessAdbModal({
     }
   }, [isOpen]);
 
+  const focusRoot=useDialogFocus(isOpen)
   if (!isOpen) return null;
 
   const wifiDevices = devices.filter((d) => d.serial.includes(":"));
@@ -143,7 +145,7 @@ export function WirelessAdbModal({
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wireless-modal-title" onClick={onClose}>
+    <div ref={focusRoot} className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wireless-modal-title" onClick={onClose}>
       <div className="activation-modal wireless-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div className="modal-title-row">

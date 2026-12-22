@@ -1,3 +1,4 @@
+import { useDialogFocus } from "../hooks/useDialogFocus";
 import { useEffect } from "react";
 import { AlertTriangle, AlertCircle, Info, X } from "lucide-react";
 
@@ -30,16 +31,16 @@ export function ConfirmModal({
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCancel();
-      if (e.key === "Enter") onConfirm();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onCancel, onConfirm]);
 
+  const focusRoot = useDialogFocus(isOpen);
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop" onClick={onCancel}>
+    <div ref={focusRoot} className="modal-backdrop" onClick={onCancel}>
       <div
         className={`confirm-dialog ${isDanger ? "danger-mode" : ""}`}
         onClick={(e) => e.stopPropagation()}
@@ -78,12 +79,7 @@ export function ConfirmModal({
           <button type="button" className="secondary" onClick={onCancel}>
             {cancelText}
           </button>
-          <button
-            type="button"
-            className={`primary ${isDanger ? "danger" : ""}`}
-            onClick={onConfirm}
-            autoFocus
-          >
+          <button type="button" className={`primary ${isDanger ? "danger" : ""}`} onClick={onConfirm}>
             {confirmText}
           </button>
         </div>

@@ -63,24 +63,25 @@ export function useDiagnosticsData() {
     } catch { /* ignore */ }
   }, []);
 
-  const latencyHistory = useMemo(() => samples.map((s) => s.adbCommandLatencyMs ?? 0), [samples]);
+  const readings=useMemo(()=>samples.filter(s=>s.adbLatencyStatus==="ok"&&s.adbCommandLatencyMs!=null),[samples])
+  const latencyHistory = useMemo(() => readings.map(s=>s.adbCommandLatencyMs!), [readings]);
 
   const stutterMarkIndices = useMemo(() => {
-    if (samples.length === 0) return [];
+    if (readings.length === 0) return [];
     const indices = new Set<number>();
-    samples.forEach((s, idx) => { if (s.isStutterMark) indices.add(idx); });
+    readings.forEach((s, idx) => { if (s.isStutterMark) indices.add(idx); });
     for (const b of bookmarks) {
       if (b.elapsedMs === undefined || b.elapsedMs === null) continue;
       let closestIdx = -1;
       let minDiff = Infinity;
-      samples.forEach((s, i) => {
+      readings.forEach((s, i) => {
         const diff = Math.abs((s.elapsedMs ?? 0) - b.elapsedMs);
         if (diff < minDiff) { minDiff = diff; closestIdx = i; }
       });
       if (closestIdx !== -1 && minDiff <= BOOKMARK_MATCH_MS) indices.add(closestIdx);
     }
     return Array.from(indices).sort((a, b) => a - b);
-  }, [samples, bookmarks]);
+  }, [readings, bookmarks]);
 
   return { session, bookmarks, logs, refresh, clearLogs, latencyHistory, stutterMarkIndices };
 }
