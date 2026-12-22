@@ -65,13 +65,19 @@ pub(crate) const SHIZUKU_PACKAGE: &str = "moe.shizuku.privileged.api";
 /// App scrcpy opens on start when no installed mapper is detected.
 pub(crate) const FALLBACK_MAPPER_PACKAGE: &str = "com.zjx.ztezscreenshot";
 
-/// Substrings that identify a running mapper daemon in `ps` output.
-/// Keep these specific: a bare "gameassistant" matched Honor's system
-/// Game Assistant (`com.hihonor.gameassistant`) and reported a false "active".
-const MAPPER_PROCESS_MARKERS: &[&str] = &[
+/// Substrings that identify a privileged keymapper daemon directly.
+const DAEMON_PROCESS_MARKERS: &[&str] = &[
     "inject_server",
     "chaozhuo",
     "shizuku_server",
+    "ggmouse_server",
+    "panda_input",
+    "libinject",
+];
+
+/// Package/token names that only indicate an active daemon when running under
+/// a privileged UID (`shell` / `root`) or `app_process`, not a plain UI process.
+const MAPPER_PRIVILEGED_MARKERS: &[&str] = &[
     SHIZUKU_PACKAGE,
     "com.panda.mouse",
     "com.panda.gamepad",
@@ -121,14 +127,28 @@ pub(crate) fn is_keymapper_active(adb: &Path, serial: &str) -> bool {
 }
 
 /// True when any `ps` line (other than the ps/grep invocation itself) is a mapper daemon.
+/// Unprivileged UI app rows (`u0_a*`) launched by `monkey` are ignored so the UI
+/// does not report a false "Active" state before the daemon actually starts.
 fn ps_output_has_mapper(stdout: &str) -> bool {
     stdout.lines().any(|line| {
-        let lower = line.to_lowercase();
-        !lower.contains("grep")
-            && !lower.contains("ps ")
-            && MAPPER_PROCESS_MARKERS
+        let lower = line.to_ascii_lowercase();
+        let trimmed = lower.trim();
+        if trimmed.is_empty() || trimmed.contains("grep") || trimmed.contains("ps ") {
+            return false;
+        }
+        if DAEMON_PROCESS_MARKERS
+            .iter()
+            .any(|marker| trimmed.contains(marker))
+        {
+            return true;
+        }
+        let user = trimmed.split_whitespace().next().unwrap_or("");
+        let is_privileged = matches!(user, "shell" | "root" | "2000" | "0")
+            || trimmed.contains("app_process");
+        is_privileged
+            && MAPPER_PRIVILEGED_MARKERS
                 .iter()
-                .any(|marker| lower.contains(marker))
+                .any(|marker| trimmed.contains(marker))
     })
 }
 
@@ -174,7 +194,7 @@ pub(crate) fn find_target_by_name_or_auto<'a>(
                             return Ok(Some((target, pkg.to_string())));
                         }
                     }
-                    return Ok(Some((target, target.package_names[0].to_string())));
+                    return Ok(None);
                 }
             }
         }
@@ -274,7 +294,9 @@ fn activate_apps_blocking(
     let mut success = false;
     let mut used_script = String::new();
 
+    let mut tried_shizuku = false;
     if target.name == "GG Mouse Pro" && is_shizuku_installed {
+        tried_shizuku = true;
         logs.push(ActivationLog {
             timestamp: now_time(),
             message:
@@ -292,25 +314,43 @@ fn activate_apps_blocking(
                 message: format!("Ejecutando script Shizuku: {script}"),
                 is_error: false,
             });
-            if let Ok(output) = hidden_command(&adb)
+            match hidden_command(&adb)
                 .args(["-s", &serial, "shell", "sh", script])
                 .output()
             {
-                if output.status.success() {
+                Ok(output) if output.status.success() => {
                     success = true;
                     used_script = script.to_string();
                     logs.push(ActivationLog {
                         timestamp: now_time(),
-                        message: format!("Script Shizuku ejecutado con éxito: {script}"),
+                        message: format!("Script Shizuku ejecutado: {script}"),
                         is_error: false,
                     });
                     break;
                 }
+                Ok(output) => {
+                    last_error = command_error(&output);
+                    logs.push(ActivationLog {
+                        timestamp: now_time(),
+                        message: format!("Aviso en script Shizuku {script}: {last_error}"),
+                        is_error: false,
+                    });
+                }
+                Err(err) => {
+                    last_error = err.to_string();
+                    logs.push(ActivationLog {
+                        timestamp: now_time(),
+                        message: format!("Error en script Shizuku {script}: {last_error}"),
+                        is_error: false,
+                    });
+                }
             }
         }
-    } else {
+    }
+
+    if !success {
         for script in target.script_paths {
-            if script.contains("shizuku") && !is_shizuku_installed {
+            if script.contains("shizuku") && (!is_shizuku_installed || tried_shizuku) {
                 continue;
             }
             logs.push(ActivationLog {
@@ -328,7 +368,7 @@ fn activate_apps_blocking(
                         used_script = script.to_string();
                         logs.push(ActivationLog {
                             timestamp: now_time(),
-                            message: format!("Script de activación ejecutado con éxito: {script}"),
+                            message: format!("Script de activación ejecutado: {script}"),
                             is_error: false,
                         });
                         break;
@@ -353,29 +393,34 @@ fn activate_apps_blocking(
         }
     }
 
-    if !success && target.name != "GG Mouse Pro" && !last_error.is_empty() {
+    let active_verified = is_keymapper_active(&adb, &serial);
+    if !success && !active_verified {
+        let reason = if last_error.is_empty() {
+            "No activation script succeeded and no daemon was detected".to_string()
+        } else {
+            last_error
+        };
         logs.push(ActivationLog {
             timestamp: now_time(),
-            message: format!("Fallo en la activación: {last_error}"),
+            message: format!("Fallo en la activación: {reason}"),
             is_error: true,
         });
         return Err(errors::detail(
             errors::MAPPER_ACTIVATE,
-            format!("{}: {last_error}", target.name),
+            format!("{}: {reason}", target.name),
         ));
     }
 
-    let active_verified = is_keymapper_active(&adb, &serial);
     logs.push(ActivationLog {
         timestamp: now_time(),
         message: if active_verified {
             format!(
-                "¡Verificación exitosa! Daemon de {} activo y listo en el dispositivo.",
+                "Daemon de {} verificado y activo en el dispositivo.",
                 target.name
             )
         } else {
             format!(
-                "Comandos ejecutados para {}. Verificación en segundo plano completada.",
+                "Script ejecutado para {}. Verificación en segundo plano completada.",
                 target.name
             )
         },
@@ -455,12 +500,24 @@ mod tests {
     }
 
     #[test]
-    fn detects_mapper_daemons() {
+    fn detects_mapper_daemons_and_ignores_ui_only() {
         assert!(ps_output_has_mapper(
             "shell 999 1 0 10:00 ? 00:00:00 inject_server\n"
         ));
         assert!(ps_output_has_mapper(
+            "shell 888 1 0 10:00 ? 00:00:00 app_process / com.panda.mouse\n"
+        ));
+        assert!(ps_output_has_mapper(
+            "shell 777 1 0 10:00 ? 00:00:00 shizuku_server\n"
+        ));
+        assert!(ps_output_has_mapper(
+            "shell 778 1 0 10:00 ? 00:00:00 moe.shizuku.privileged.api\n"
+        ));
+        assert!(!ps_output_has_mapper(
             "u0_a1 77 1 0 10:00 ? 00:00:00 com.panda.mouse\n"
+        ));
+        assert!(!ps_output_has_mapper(
+            "u0_a2 88 1 0 10:00 ? 00:00:00 com.zjx.ztezscreenshot\n"
         ));
     }
 

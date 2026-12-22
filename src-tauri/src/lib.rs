@@ -19,13 +19,17 @@ mod device_watch;
 mod diagnostics;
 mod errors;
 mod keymapper;
+mod mapper;
 mod phone;
 mod scrcpy;
 mod system;
 mod tools;
+mod tuning;
 mod types;
+mod wireless;
 
 use diagnostics::DiagnosticsState;
+use mapper::NativeMapperState;
 use scrcpy::{MirrorProcess, MirrorTelemetry};
 
 pub fn trigger_mark_stutter_cli() {
@@ -76,6 +80,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(MirrorProcess::default())
         .manage(MirrorTelemetry::default())
+        .manage(NativeMapperState::default())
         .manage(diag_state)
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -100,8 +105,30 @@ pub fn run() {
             scrcpy::stop_mirror,
             scrcpy::mirror_fps,
             scrcpy::mirror_state,
+            scrcpy::list_video_encoders,
             scrcpy::get_scrcpy_logs,
             scrcpy::clear_scrcpy_logs,
+            wireless::adb_list_mdns_services,
+            wireless::adb_pair,
+            wireless::adb_connect,
+            wireless::adb_disconnect,
+            wireless::adb_enable_tcpip,
+            wireless::adb_restart_server,
+            wireless::adb_reconnect_devices,
+            tuning::get_tuning_state,
+            tuning::set_animations_disabled,
+            tuning::set_cached_freezer_enabled,
+            tuning::apply_game_tuning,
+            tuning::compile_game_aot,
+            tuning::set_background_restricted,
+            tuning::revert_all_tuning,
+            mapper::mapper_status,
+            mapper::mapper_list_profiles,
+            mapper::mapper_save_profile,
+            mapper::mapper_delete_profile,
+            mapper::mapper_import_bluestacks,
+            mapper::start_native_mapper,
+            mapper::stop_native_mapper,
             diagnostics::get_session_diagnostics,
             diagnostics::get_session_samples,
             diagnostics::mark_stutter,
@@ -111,8 +138,10 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while building Aether Gaming Desktop")
-        .run(|_app, event| {
+        .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
+                mapper::stop_mapper_on_exit(app);
+                scrcpy::stop_mirror_on_exit(app);
                 device_watch::stop();
             }
         });

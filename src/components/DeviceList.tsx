@@ -1,5 +1,5 @@
 import React from 'react';
-import { Smartphone, RefreshCw, TriangleAlert } from 'lucide-react';
+import { Smartphone, RefreshCw, Wifi, RotateCw } from 'lucide-react';
 import type { Device } from '../types';
 
 interface DeviceListProps {
@@ -7,12 +7,26 @@ interface DeviceListProps {
   selectedSerial: string;
   onSelect: (serial: string) => void;
   onRefresh: () => void;
+  onOpenWireless?: () => void;
+  onReconnectAdb?: () => void;
+  onRestartAdb?: () => void;
   busy: boolean;
   showHelp: boolean;
   t: (key: any, values?: any) => string;
 }
 
-export function DeviceList({ devices, selectedSerial, onSelect, onRefresh, busy, showHelp, t }: DeviceListProps) {
+export function DeviceList({
+  devices,
+  selectedSerial,
+  onSelect,
+  onRefresh,
+  onOpenWireless,
+  onReconnectAdb,
+  onRestartAdb,
+  busy,
+  showHelp,
+  t,
+}: DeviceListProps) {
   const usable = devices.filter(d => d.state === 'device');
 
   return (
@@ -23,14 +37,38 @@ export function DeviceList({ devices, selectedSerial, onSelect, onRefresh, busy,
           <h3>{t('selectDevice')}</h3>
         </div>
         <div className="section-actions">
-          <button 
-            className="icon-button" 
-            onClick={onRefresh} 
-            disabled={busy} 
+          {onOpenWireless && (
+            <button
+              type="button"
+              className="icon-button"
+              onClick={onOpenWireless}
+              title={t('wirelessAdbTitle')}
+              aria-label={t('wirelessAdbTitle')}
+            >
+              <Wifi size={14} aria-hidden="true" />
+            </button>
+          )}
+          {onReconnectAdb && (
+            <button
+              type="button"
+              className="icon-button"
+              onClick={onReconnectAdb}
+              disabled={busy}
+              title={t('adbReconnectBtn')}
+              aria-label={t('adbReconnectBtn')}
+            >
+              <RotateCw size={14} aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onRefresh}
+            disabled={busy}
             title={t('refresh')}
             aria-label={t('refresh')}
           >
-            <RefreshCw size={14} className={busy ? "spin" : ""} />
+            <RefreshCw size={14} className={busy ? "spin" : ""} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -47,6 +85,17 @@ export function DeviceList({ devices, selectedSerial, onSelect, onRefresh, busy,
             <li>{t('connectDeviceStep4')}</li>
           </ol>
           <p>{t('connectDeviceTip')}</p>
+          {onRestartAdb && (
+            <button
+              type="button"
+              className="secondary"
+              style={{ marginTop: 10, minHeight: 34, fontSize: 10.5 }}
+              onClick={onRestartAdb}
+              disabled={busy}
+            >
+              {t('adbRestartServerBtn')}
+            </button>
+          )}
         </div>
       )}
 
@@ -61,22 +110,32 @@ export function DeviceList({ devices, selectedSerial, onSelect, onRefresh, busy,
           {devices.map((device) => {
             const isUsable = device.state === 'device';
             const isSelected = selectedSerial === device.serial;
+            const stateLabel = isUsable
+              ? t("connected")
+              : device.state === "unauthorized"
+              ? t("unauthorized")
+              : device.state === "offline"
+              ? t("deviceOffline")
+              : device.state === "no permissions"
+              ? t("deviceNoPermissions")
+              : device.state;
             return (
               <button
+                type="button"
                 key={device.serial}
                 className={`device ${isSelected ? 'selected' : ''} ${!isUsable ? 'unauthorized' : ''}`}
                 onClick={() => isUsable && onSelect(device.serial)}
                 disabled={!isUsable}
-                title={!isUsable ? t('unauthorized') : undefined}
+                title={!isUsable ? stateLabel : undefined}
               >
                 <div className="phone-icon">
-                  <Smartphone size={20} />
+                  <Smartphone size={20} aria-hidden="true" />
                 </div>
                 <div className="device-copy">
                   <strong>{device.model || 'Android Device'}</strong>
                   <small>{device.serial}</small>
                 </div>
-                <em>{isUsable ? t("connected") : device.state === "unauthorized" ? t("unauthorized") : device.state}</em>
+                <em>{stateLabel}</em>
               </button>
             );
           })}

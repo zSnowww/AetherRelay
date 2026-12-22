@@ -4,13 +4,17 @@ use crate::diagnostics::{start_telemetry_worker, DiagnosticsState, SessionTracke
 use crate::errors;
 use crate::keymapper::{find_target_by_name_or_auto, FALLBACK_MAPPER_PACKAGE};
 use crate::tools::{hidden_command, resolve_tool};
-use crate::types::{MirrorOptions, MirrorState, ScrcpyLogEntry, ScrcpyLogLevel, ScrcpyLogSource};
+use crate::types::{
+    MirrorOptions, MirrorState, ScrcpyLogEntry, ScrcpyLogLevel, ScrcpyLogSource, VideoEncoderInfo,
+};
 use std::{
     collections::VecDeque,
     io::{BufRead, BufReader},
+    path::PathBuf,
     process::{Child, Stdio},
     sync::{Arc, Mutex},
     thread,
+    time::{Duration, Instant},
 };
 use tauri::{path::BaseDirectory, AppHandle, Manager, State};
 
@@ -26,6 +30,8 @@ pub(crate) struct MirrorProcess(pub(crate) Mutex<Option<RunningMirror>>);
 
 pub(crate) struct TelemetryInner {
     pub(crate) fps: Option<u32>,
+    pub(crate) fps_samples: VecDeque<u32>,
+    pub(crate) skipped_frames: u32,
     pub(crate) logs: VecDeque<ScrcpyLogEntry>,
     pub(crate) warning_count: u32,
     pub(crate) observed_dropped_frames: Option<u32>,
@@ -35,11 +41,25 @@ impl Default for TelemetryInner {
     fn default() -> Self {
         Self {
             fps: None,
+            fps_samples: VecDeque::with_capacity(600),
+            skipped_frames: 0,
             logs: VecDeque::with_capacity(500),
             warning_count: 0,
             observed_dropped_frames: None,
         }
     }
+}
+
+pub(crate) fn fps_percentiles(samples: &VecDeque<u32>) -> (Option<u32>, Option<u32>) {
+    if samples.len() < 2 {
+        return (None, None);
+    }
+    let mut sorted: Vec<u32> = samples.iter().copied().collect();
+    sorted.sort_unstable();
+    let last = (sorted.len() - 1) as f64;
+    let p1 = sorted[(last * 0.01).floor() as usize];
+    let p5 = sorted[(last * 0.05).floor() as usize];
+    (Some(p1), Some(p5))
 }
 
 pub(crate) struct MirrorTelemetry(pub(crate) Arc<Mutex<TelemetryInner>>);
@@ -52,9 +72,143 @@ impl Default for MirrorTelemetry {
 
 // ── Line Parsing ──────────────────────────────────────────────────────────────
 
+pub(crate) fn fps_and_skips_from_line(line: &str) -> Option<(u32, u32)> {
+    let lower = line.to_ascii_lowercase();
+    let index = lower.find(" fps")?;
+    let fps = line[..index].split_whitespace().last()?.parse::<u32>().ok()?;
+    let skipped = lower[index + 4..]
+        .split_once("(+")
+        .and_then(|(_, rest)| rest.split_whitespace().next())
+        .and_then(|num| num.parse::<u32>().ok())
+        .unwrap_or(0);
+    Some((fps, skipped))
+}
+
+#[cfg(test)]
 pub(crate) fn fps_from_line(line: &str) -> Option<u32> {
-    let index = line.to_ascii_lowercase().find(" fps")?;
-    line[..index].split_whitespace().last()?.parse::<u32>().ok()
+    fps_and_skips_from_line(line).map(|(fps, _)| fps)
+}
+
+fn normalize_input_mode(mode: Option<&str>) -> &'static str {
+    match mode.map(str::trim) {
+        Some("sdk") => "sdk",
+        Some("aoa") => "aoa",
+        Some("disabled") => "disabled",
+        _ => "uhid",
+    }
+}
+
+pub(crate) fn parse_video_encoders(output: &str) -> Vec<VideoEncoderInfo> {
+    let mut encoders = Vec::new();
+    for line in output.lines() {
+        let trimmed = line.trim();
+        let Some(rest) = trimmed.strip_prefix("--video-codec=") else {
+            continue;
+        };
+        let Some((codec, after_codec)) = rest.split_once("--video-encoder=") else {
+            continue;
+        };
+        let codec = codec.trim().to_string();
+        let name = after_codec
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        if codec.is_empty() || name.is_empty() {
+            continue;
+        }
+        let lower = trimmed.to_ascii_lowercase();
+        let hardware = if lower.contains("(hw)") {
+            Some(true)
+        } else if lower.contains("(sw)") {
+            Some(false)
+        } else {
+            None
+        };
+        encoders.push(VideoEncoderInfo {
+            codec,
+            name,
+            hardware,
+        });
+    }
+    encoders
+}
+
+#[tauri::command(async)]
+pub(crate) fn list_video_encoders(
+    serial: String,
+    app: AppHandle,
+) -> Result<Vec<VideoEncoderInfo>, String> {
+    if serial.trim().is_empty() {
+        return Err(errors::NO_DEVICE.into());
+    }
+    let scrcpy = resolve_tool("scrcpy", &app).ok_or(errors::SCRCPY_MISSING)?;
+    let adb = resolve_tool("adb", &app).ok_or(errors::ADB_MISSING)?;
+    let mut command = hidden_command(&scrcpy);
+    command.args(["--serial", &serial, "--list-encoders"]);
+    command.env("ADB", &adb);
+    #[cfg(not(windows))]
+    if let Ok(server) = app
+        .path()
+        .resolve("tools/scrcpy-server", BaseDirectory::Resource)
+    {
+        if server.is_file() {
+            command.env("SCRCPY_SERVER_PATH", server);
+        }
+    }
+    let output = command
+        .output()
+        .map_err(|e| errors::detail(errors::ADB_FAILED, e))?;
+    let combined = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Ok(parse_video_encoders(&combined))
+}
+
+#[cfg(unix)]
+fn resolve_stdbuf() -> Option<PathBuf> {
+    let candidate = PathBuf::from("/usr/bin/stdbuf");
+    if candidate.is_file() {
+        return Some(candidate);
+    }
+    let path_var = std::env::var_os("PATH")?;
+    std::env::split_paths(&path_var)
+        .map(|dir| dir.join("stdbuf"))
+        .find(|path| path.is_file())
+}
+
+fn stop_child_gracefully(child: &mut Child) -> Result<(), std::io::Error> {
+    #[cfg(unix)]
+    {
+        let pid = child.id() as libc::pid_t;
+        // SIGTERM lets scrcpy restore phone screen power, stay-awake and UHID cleanly.
+        unsafe {
+            libc::kill(pid, libc::SIGTERM);
+        }
+        let deadline = Instant::now() + Duration::from_millis(800);
+        while Instant::now() < deadline {
+            if child.try_wait()?.is_some() {
+                return Ok(());
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    Ok(())
+}
+
+pub(crate) fn stop_mirror_on_exit(app: &AppHandle) {
+    if let Some(process) = app.try_state::<MirrorProcess>() {
+        if let Ok(mut guard) = process.0.lock() {
+            if let Some(mut running) = guard.take() {
+                let _ = stop_child_gracefully(&mut running.child);
+            }
+        }
+    }
 }
 
 pub(crate) fn parse_log_line(line: &str) -> (ScrcpyLogSource, ScrcpyLogLevel, String) {
@@ -86,10 +240,15 @@ pub(crate) fn parse_scrcpy_stream_line(
 ) {
     let (source, level, msg) = parse_log_line(line);
 
-    // 1. Capture FPS from print-fps lines
-    if let Some(fps_val) = fps_from_line(line) {
+    // 1. Capture FPS and skipped frame suffix from print-fps lines
+    if let Some((fps_val, skipped)) = fps_and_skips_from_line(line) {
         if let Ok(mut current) = telemetry.lock() {
             current.fps = Some(fps_val);
+            if current.fps_samples.len() >= 600 {
+                current.fps_samples.pop_front();
+            }
+            current.fps_samples.push_back(fps_val);
+            current.skipped_frames = current.skipped_frames.saturating_add(skipped);
         }
     }
 
@@ -216,11 +375,22 @@ pub(crate) fn start_mirror(
         *guard = None;
     }
 
+    let is_native_mode = options.mapping_mode.as_deref() == Some("native");
+    let keyboard_mode = if is_native_mode {
+        "disabled"
+    } else {
+        normalize_input_mode(options.keyboard_mode.as_deref())
+    };
+    let mouse_mode = if is_native_mode {
+        "disabled"
+    } else {
+        normalize_input_mode(options.mouse_mode.as_deref())
+    };
     let mut arguments = vec![
         "--serial".to_string(),
         options.serial.clone(),
-        "-K".to_string(),
-        "-M".to_string(),
+        format!("--keyboard={keyboard_mode}"),
+        format!("--mouse={mouse_mode}"),
         "--mouse-bind=++++:++++".to_string(),
         "--max-size".to_string(),
         options.max_size.to_string(),
@@ -232,6 +402,9 @@ pub(crate) fn start_mirror(
         "--window-title".to_string(),
         "Aether Mirror".to_string(),
     ];
+    if options.gamepad_enabled {
+        arguments.push("--gamepad=uhid".to_string());
+    }
 
     if let Some(shortcut_mod) = options.shortcut_mod.filter(|v| !v.trim().is_empty()) {
         arguments.push("--shortcut-mod".to_string());
@@ -243,6 +416,12 @@ pub(crate) fn start_mirror(
     {
         arguments.push("--video-codec".to_string());
         arguments.push(codec.clone());
+    }
+    if let Some(ref encoder) = options
+        .video_encoder
+        .filter(|e| !e.trim().is_empty() && e != "auto")
+    {
+        arguments.push(format!("--video-encoder={encoder}"));
     }
     if let Some(ref codec) = options
         .audio_codec
@@ -270,7 +449,11 @@ pub(crate) fn start_mirror(
     }
     if options.virtual_display {
         let height = options.max_size.saturating_mul(9) / 16;
-        arguments.push(format!("--new-display={}x{}", options.max_size, height));
+        if let Some(dpi) = options.virtual_display_dpi.filter(|&d| (120..=640).contains(&d)) {
+            arguments.push(format!("--new-display={}x{}/{dpi}", options.max_size, height));
+        } else {
+            arguments.push(format!("--new-display={}x{}", options.max_size, height));
+        }
         arguments.push("--display-ime-policy=local".to_string());
     }
     if options.turn_screen_off && !options.virtual_display {
@@ -295,23 +478,27 @@ pub(crate) fn start_mirror(
     if options.always_on_top {
         arguments.push("--always-on-top".to_string());
     }
+    if options.no_key_repeat {
+        arguments.push("--no-key-repeat".to_string());
+    }
     // In diagnostic mode, ask scrcpy for debug verbosity to capture the hardware encoder name
     if options.verbose_logs || options.force_wayland.is_some() {
         arguments.push("--verbosity=debug".to_string());
     }
 
-    if options.launch_panda_mouse_pro || options.virtual_display {
-        let pkg_to_start = if let Some(ref custom_pkg) = options.launch_app_package {
-            if !custom_pkg.trim().is_empty() {
-                custom_pkg.clone()
-            } else if let Ok(Some((_, pkg))) =
-                find_target_by_name_or_auto(&adb, &options.serial, options.target_app.as_deref())
-            {
-                pkg
-            } else {
-                FALLBACK_MAPPER_PACKAGE.to_string()
-            }
-        } else if let Ok(Some((_, pkg))) =
+    let is_direct_mode = matches!(options.mapping_mode.as_deref(), Some("direct") | Some("native"));
+    let explicit_pkg = options
+        .launch_app_package
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+
+    if let Some(custom_pkg) = explicit_pkg {
+        if options.virtual_display || (!is_direct_mode && options.launch_panda_mouse_pro) {
+            arguments.push(format!("--start-app={custom_pkg}"));
+        }
+    } else if !is_direct_mode && options.launch_panda_mouse_pro {
+        let pkg_to_start = if let Ok(Some((_, pkg))) =
             find_target_by_name_or_auto(&adb, &options.serial, options.target_app.as_deref())
         {
             pkg
@@ -321,8 +508,33 @@ pub(crate) fn start_mirror(
         arguments.push(format!("--start-app={pkg_to_start}"));
     }
 
+    #[cfg(unix)]
+    let mut command = if let Some(stdbuf) = resolve_stdbuf() {
+        let mut cmd = hidden_command(stdbuf);
+        cmd.arg("-oL").arg(&scrcpy);
+        cmd
+    } else {
+        hidden_command(&scrcpy)
+    };
+    #[cfg(not(unix))]
     let mut command = hidden_command(&scrcpy);
     command.args(&arguments);
+
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::process::CommandExt;
+        let parent_pid = unsafe { libc::getpid() };
+        unsafe {
+            command.pre_exec(move || {
+                // Ensure scrcpy terminates if aether-relay exits or crashes abruptly.
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+                if libc::getppid() != parent_pid {
+                    libc::raise(libc::SIGTERM);
+                }
+                Ok(())
+            });
+        }
+    }
 
     #[cfg(windows)]
     {
@@ -359,6 +571,8 @@ pub(crate) fn start_mirror(
     let telemetry_arc = telemetry.0.clone();
     if let Ok(mut t) = telemetry_arc.lock() {
         t.fps = None;
+        t.fps_samples.clear();
+        t.skipped_frames = 0;
         t.logs.clear();
         t.warning_count = 0;
         t.observed_dropped_frames = None;
@@ -431,11 +645,8 @@ pub(crate) fn stop_mirror(
 ) -> Result<MirrorState, String> {
     let mut guard = process.0.lock().map_err(|_| errors::MIRROR_STATE)?;
     if let Some(mut running) = guard.take() {
-        running
-            .child
-            .kill()
+        stop_child_gracefully(&mut running.child)
             .map_err(|e| errors::detail(errors::MIRROR_STOP, e))?;
-        let _ = running.child.wait();
     }
     if let Ok(mut value) = telemetry.0.lock() {
         value.fps = None;
@@ -604,6 +815,42 @@ mod tests {
         assert_eq!(p.hardware_decoding, Some(true));
         drop(p);
         parse_scrcpy_stream_line("50 fps (+1 frames skipped)", 0, &tracker, &telemetry);
-        assert_eq!(telemetry.lock().unwrap().fps, Some(50));
+        parse_scrcpy_stream_line("58 fps (+2 frames skipped)", 0, &tracker, &telemetry);
+        let t = telemetry.lock().unwrap();
+        assert_eq!(t.fps, Some(58));
+        assert_eq!(t.skipped_frames, 3);
+        assert_eq!(fps_percentiles(&t.fps_samples), (Some(50), Some(50)));
+    }
+
+    #[test]
+    fn parse_video_encoders_extracts_codec_name_and_hw_flag() {
+        let sample = "\
+[server] INFO: List of video encoders:\n\
+    --video-codec=h264 --video-encoder=c2.qti.avc.encoder         (hw) [vendor]\n\
+    --video-codec=h264 --video-encoder=c2.android.avc.encoder     (sw)\n\
+    --video-codec=h265 --video-encoder=OMX.qcom.video.encoder.hevc (hw)\n\
+[server] INFO: List of audio encoders:\n\
+    --audio-codec=opus --audio-encoder=c2.android.opus.encoder    (sw)\n";
+        let encoders = parse_video_encoders(sample);
+        assert_eq!(encoders.len(), 3);
+        assert_eq!(encoders[0].codec, "h264");
+        assert_eq!(encoders[0].name, "c2.qti.avc.encoder");
+        assert_eq!(encoders[0].hardware, Some(true));
+        assert_eq!(encoders[1].hardware, Some(false));
+        assert_eq!(encoders[2].codec, "h265");
+    }
+
+    #[test]
+    fn fps_percentiles_handles_insufficient_and_multi_samples() {
+        let mut samples = VecDeque::new();
+        assert_eq!(fps_percentiles(&samples), (None, None));
+        samples.push_back(60);
+        assert_eq!(fps_percentiles(&samples), (None, None));
+        for v in [30, 45, 50, 55, 58, 59, 60, 60, 60, 60] {
+            samples.push_back(v);
+        }
+        let (p1, p5) = fps_percentiles(&samples);
+        assert_eq!(p1, Some(30));
+        assert_eq!(p5, Some(30));
     }
 }

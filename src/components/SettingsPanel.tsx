@@ -1,58 +1,102 @@
 import React from 'react';
 import { Settings2, MonitorPlay, CircleHelp } from 'lucide-react';
-import type { MirrorOptions } from '../types';
+import { NativeMapperPanel } from './mapper/NativeMapperPanel';
+import type { MirrorOptions, ToastNotification } from '../types';
 
 interface SettingsPanelProps {
   options: MirrorOptions;
   setOptions: React.Dispatch<React.SetStateAction<MirrorOptions>>;
   onOpenTransparency?: () => void;
+  onNotify?: (toast: Omit<ToastNotification, "id">) => void;
   t: (key: any, values?: any) => string;
 }
 
-export function SettingsPanel({ options, setOptions, onOpenTransparency, t }: SettingsPanelProps) {
-  const updateOption = (key: keyof MirrorOptions, value: any) => {
-    setOptions(prev => ({ ...prev, [key]: value }));
+export function SettingsPanel({ options, setOptions, onOpenTransparency, onNotify, t }: SettingsPanelProps) {
+  const mode = options.mappingMode ?? "external";
+  const isExternalMode = mode === "external";
+  const isNativeMode = mode === "native";
+  const updateOption = <K extends keyof MirrorOptions>(key: K, value: MirrorOptions[K]) => {
+    setOptions((prev) => ({ ...prev, [key]: value }));
   };
 
   return (
     <div className="panel">
       <div className="section-title">
         <div>
-          <Settings2 size={18} />
+          <Settings2 size={18} aria-hidden="true" />
           <h3>{t('mirrorSettings')}</h3>
         </div>
       </div>
 
-      <div className="settings-intro">
-        <span>{t('recommended')}</span>
-        <p>{t('mappingDescription')}</p>
+      <div className="mode-switch-block">
+        <div className="mode-switch-label">{t('mappingMode')}</div>
+        <div className="segmented-control" role="radiogroup" aria-label={t('mappingMode')}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={mode === 'external'}
+            className={`segment-btn ${mode === 'external' ? "active" : ""}`}
+            onClick={() => updateOption('mappingMode', 'external')}
+          >
+            {t('mappingModeExternal')}
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={mode === 'direct'}
+            className={`segment-btn ${mode === 'direct' ? "active" : ""}`}
+            onClick={() => updateOption('mappingMode', 'direct')}
+          >
+            {t('mappingModeDirect')}
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={mode === 'native'}
+            className={`segment-btn ${mode === 'native' ? "active" : ""}`}
+            onClick={() => updateOption('mappingMode', 'native')}
+          >
+            {t('mappingModeNative')}
+          </button>
+        </div>
+        <p className="mode-switch-desc">
+          {isNativeMode
+            ? t('mappingModeNativeDesc')
+            : isExternalMode
+            ? t('mappingModeExternalDesc')
+            : t('mappingModeDirectDesc')}
+        </p>
       </div>
 
       <div className="settings-grid">
-        <label className="field">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <span style={{ margin: 0 }}>{t('selectKeymapper')}</span>
-            {onOpenTransparency && (
-              <button 
-                type="button" 
-                onClick={(e) => { e.preventDefault(); onOpenTransparency(); }}
-                style={{ background: "none", border: 0, color: "var(--lime)", fontSize: 10, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 3, padding: 0 }}
-                title={t('tabTransparency')}
-              >
-                <CircleHelp size={12} />
-                <span>{t('transparencyBadge')}</span>
-              </button>
-            )}
-          </div>
-          <select 
-            value={options.targetApp ?? "auto"} 
-            onChange={(e) => updateOption('targetApp', e.target.value)}
-          >
-            <option value="auto">{t('autoDetect')}</option>
-            <option value="GG Mouse Pro">{t('ggMousePro')}</option>
-            <option value="Panda Mouse Pro">{t('pandaMousePro')}</option>
-          </select>
-        </label>
+        {isExternalMode && (
+          <label className="field">
+            <div className="field-label-row">
+              <span>{t('selectKeymapper')}</span>
+              {onOpenTransparency && (
+                <button
+                  type="button"
+                  className="field-inline-link"
+                  onClick={(e) => { e.preventDefault(); onOpenTransparency(); }}
+                  title={t('tabTransparency')}
+                >
+                  <CircleHelp size={12} aria-hidden="true" />
+                  <span>{t('transparencyBadge')}</span>
+                </button>
+              )}
+            </div>
+            <select
+              value={options.targetApp ?? "auto"}
+              onChange={(e) => updateOption('targetApp', e.target.value)}
+            >
+              <option value="auto">{t('autoDetect')}</option>
+              <option value="GG Mouse Pro">{t('ggMousePro')}</option>
+              <option value="Panda Mouse Pro">{t('pandaMousePro')}</option>
+              <option value="Panda Gamepad Pro">{t('pandaGamepadPro')}</option>
+              <option value="Panda Touch Pro">{t('pandaTouchPro')}</option>
+            </select>
+          </label>
+        )}
 
         <label className="field">
           <span>{t('maxResolution')}</span>
@@ -124,30 +168,94 @@ export function SettingsPanel({ options, setOptions, onOpenTransparency, t }: Se
         </label>
         <label className="toggle-row">
           {t('alwaysOnTop')}
-          <input 
-            type="checkbox" 
-            checked={options.alwaysOnTop} 
-            onChange={(e) => updateOption('alwaysOnTop', e.target.checked)} 
+          <input
+            type="checkbox"
+            checked={options.alwaysOnTop}
+            onChange={(e) => updateOption('alwaysOnTop', e.target.checked)}
           />
           <i />
         </label>
+        <label className="toggle-row">
+          {t('startFullscreen')}
+          <input
+            type="checkbox"
+            checked={options.fullscreen}
+            onChange={(e) => updateOption('fullscreen', e.target.checked)}
+          />
+          <i />
+        </label>
+        <label className="toggle-row">
+          {t('noKeyRepeatLabel')}
+          <input
+            type="checkbox"
+            checked={Boolean(options.noKeyRepeat)}
+            onChange={(e) => updateOption('noKeyRepeat', e.target.checked)}
+          />
+          <i />
+        </label>
+        {isExternalMode && (
+          <label className="toggle-row">
+            {t('launchPmp')}
+            <input
+              type="checkbox"
+              checked={options.launchPandaMousePro}
+              onChange={(e) => updateOption('launchPandaMousePro', e.target.checked)}
+            />
+            <i />
+          </label>
+        )}
       </div>
 
+      {isNativeMode && (
+        <NativeMapperPanel
+          selectedSerial={options.serial}
+          onNotify={onNotify}
+          t={t}
+        />
+      )}
+
       <label className="experimental">
-        <MonitorPlay size={22} />
+        <MonitorPlay size={22} aria-hidden="true" />
         <div>
           <strong>{t('virtualDisplayUnavailable')}</strong>
           <p>{t('virtualDisplayDescription')}</p>
         </div>
         <div className="experimental-toggle toggle-row">
-          <input 
-            type="checkbox" 
-            checked={options.virtualDisplay} 
-            onChange={(e) => updateOption('virtualDisplay', e.target.checked)} 
+          <input
+            type="checkbox"
+            checked={options.virtualDisplay}
+            onChange={(e) => updateOption('virtualDisplay', e.target.checked)}
           />
           <i />
         </div>
       </label>
+
+      {options.virtualDisplay && (
+        <div className="virtual-display-extras">
+          <label className="field">
+            <span>{t('virtualDisplayPackageLabel')}</span>
+            <input
+              type="text"
+              className="text-input"
+              value={options.launchAppPackage ?? ""}
+              onChange={(e) => updateOption('launchAppPackage', e.target.value)}
+              placeholder={t('virtualDisplayPackagePlaceholder')}
+            />
+          </label>
+          <label className="field">
+            <span>{t('virtualDisplayDpiLabel')}</span>
+            <select
+              value={String(options.virtualDisplayDpi ?? 0)}
+              onChange={(e) => updateOption('virtualDisplayDpi', Number(e.target.value))}
+            >
+              <option value="0">{t('dpiAuto')}</option>
+              <option value="160">160 DPI</option>
+              <option value="240">240 DPI</option>
+              <option value="320">320 DPI</option>
+            </select>
+          </label>
+        </div>
+      )}
 
       <details className="mirror-guide">
         <summary><CircleHelp size={15} />{t('mirrorGuide')}</summary>

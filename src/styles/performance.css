@@ -74,13 +74,17 @@
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 160ms var(--ease-out);
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), transform 140ms var(--ease-out);
 }
-.boost-btn:hover {
+.boost-btn:hover:not(:disabled) {
   background: var(--lime);
   color: #0b0f0b;
   box-shadow: 0 4px 14px var(--radial-1, rgba(197, 240, 21, 0.25));
-  transform: translateY(-1px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .boost-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
 }
 .boost-btn:active {
   transform: scale(0.97);
@@ -140,8 +144,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--danger);
-  box-shadow: 0 0 6px var(--danger);
-  animation: pulse-glow 1.8s infinite;
 }
 .dot-idle {
   width: 6px;
@@ -164,7 +166,7 @@
   border: 1px solid var(--border);
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.018);
-  transition: all 160ms ease;
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
 }
 .preset-app-card:hover {
   border-color: var(--border-strong);
@@ -237,7 +239,10 @@
   background: rgba(255, 255, 255, 0.04);
   color: #e4e4e7;
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+.phone-select-all-btn:active {
+  transform: scale(0.97);
 }
 .phone-select-all-btn:hover {
   background: rgba(197, 240, 21, 0.12);
@@ -395,13 +400,20 @@
   background: rgba(255, 255, 255, 0.02);
   color: var(--text-subtle);
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 140ms var(--ease-out);
 }
 .app-kill-btn:hover:not(:disabled) {
   border-color: var(--danger);
   background: rgba(251, 113, 133, 0.12);
   color: #fda4af;
-  transform: scale(1.04);
+}
+.app-kill-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+@media (hover: hover) and (pointer: fine) {
+  .app-kill-btn:hover:not(:disabled) {
+    transform: scale(1.04);
+  }
 }
 .app-kill-btn:disabled {
   opacity: 0.35;

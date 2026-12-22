@@ -11,6 +11,56 @@
 }
 
 @media (max-width: 768px) {
+  .app-header {
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .connection-state {
+    margin-left: 0;
+  }
+  .workspace-nav {
+    width: 100%;
+  }
+  .workspace-nav button {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .primary, .secondary, .boost-btn, .btn-mark-stutter, .pill-btn, .filter-btn {
+    min-height: 44px;
+  }
+  .diagnostics-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .diagnostics-actions-header {
+    flex-wrap: wrap;
+  }
+  .tuning-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .log-console-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .pref-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .pref-row-control {
+    min-width: 0;
+    justify-content: flex-start;
+  }
+  .pref-row-control select {
+    min-width: 0;
+  }
+  .settings-grid,
+  .toggles {
+    grid-template-columns: 1fr;
+  }
   .preset-apps-header {
     align-items: flex-start;
     flex-direction: column;

@@ -77,8 +77,8 @@ export function DiagnosticsPanel({ t, options, setOptions, mirrorRunning, onNoti
           <span className="section-eyebrow">{t("diagnosticsEyebrow")}</span>
           <h2>{t("diagnosticsTitle")}</h2>
           <p>{t("diagnosticsSubtitle")}</p>
-          <small className="compositor-hint" style={{ display: "inline-block", marginTop: "4px", color: "var(--text-muted, #94a3b8)", fontSize: "0.78rem" }}>
-            💡 {t("compositorBindHint")}
+          <small className="compositor-hint">
+            {t("compositorBindHint")}
           </small>
         </div>
         <div className="diagnostics-actions-header">

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Gauge } from "lucide-react";
 import { desktopApi } from "../api";
 
-export function FpsHud({ active }: { active: boolean }) {
+export function FpsHud({ active, title }: { active: boolean; title: string }) {
   const [fps, setFps] = useState<number | null>(null);
   useEffect(() => {
     if (!active) { setFps(null); return; }
@@ -12,7 +12,7 @@ export function FpsHud({ active }: { active: boolean }) {
     return () => window.clearInterval(timer);
   }, [active]);
   if (!active) return null;
-  return <div className="fps-hud" aria-live="polite" title="FPS de captura reportados por scrcpy">
-    <Gauge size={14} /><strong>{fps ?? "—"}</strong><span>FPS</span>
+  return <div className="fps-hud" aria-live="polite" title={title}>
+    <Gauge size={14} aria-hidden="true" /><strong>{fps ?? "--"}</strong><span>FPS</span>
   </div>;
 }

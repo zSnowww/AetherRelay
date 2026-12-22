@@ -12,11 +12,18 @@ export const DEFAULT_OPTIONS: MirrorOptions = {
   audio: true,
   alwaysOnTop: false,
   targetApp: "auto",
-  launchPandaMousePro: true,
+  mappingMode: "external",
+  noKeyRepeat: false,
+  keyboardMode: "uhid",
+  mouseMode: "uhid",
+  gamepadEnabled: false,
+  virtualDisplayDpi: 0,
+  launchPandaMousePro: false,
   launchAppPackage: "",
   shortcutMod: "lalt,lsuper",
   virtualDisplay: false,
   videoCodec: "auto",
+  videoEncoder: "auto",
   audioCodec: "auto",
   audioBufferMs: 100,
   videoBufferMs: 0,
@@ -25,8 +32,8 @@ export const DEFAULT_OPTIONS: MirrorOptions = {
   verboseLogs: false,
 };
 
-/** Fields that identify the user's device and app; a reset keeps them. */
-const DEVICE_FIELDS = ["serial", "targetApp", "launchAppPackage"] as const;
+/** Fields that identify the user's device, mapper mode and app; a reset keeps them. */
+const DEVICE_FIELDS = ["serial", "targetApp", "mappingMode", "launchAppPackage"] as const;
 
 export function resetOptions(current: MirrorOptions): MirrorOptions {
   const kept = Object.fromEntries(DEVICE_FIELDS.map((key) => [key, current[key]]));

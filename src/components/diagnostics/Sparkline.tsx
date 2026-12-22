@@ -9,7 +9,7 @@ interface SparklineProps {
 
 export function Sparkline({ data, color, marks = [], height = 36, width = 220 }: SparklineProps) {
   if (data.length < 2) {
-    return <div style={{ height, width, opacity: 0.3 }} className="sparkline-placeholder">—</div>;
+    return <div style={{ height, width, opacity: 0.45 }} className="sparkline-placeholder">--</div>;
   }
   const min = Math.min(...data);
   const max = Math.max(...data);

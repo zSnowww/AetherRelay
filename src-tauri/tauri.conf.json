@@ -20,11 +20,10 @@
       "resizable": true,
       "fullscreen": false,
       "center": true,
-      "backgroundColor": "#090c09",
-      "devtools": true
+      "backgroundColor": "#090c09"
     }],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost https://api.github.com https://github.com https://objects.githubusercontent.com; object-src 'none'; base-uri 'self'"
     }
   },
   "bundle": {
@@ -54,6 +53,7 @@
     "resources": {
       "tools/": "tools/",
       "resources/THIRD_PARTY_NOTICES.txt": "THIRD_PARTY_NOTICES.txt",
+      "resources/51-android-aether.rules": "51-android-aether.rules",
       "../NOTICE": "NOTICE"
     }
   },

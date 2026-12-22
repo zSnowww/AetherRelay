@@ -1,6 +1,9 @@
 export type ToolInfo = { available: boolean; path: string | null; version: string | null };
 export type EnvironmentStatus = { adb: ToolInfo; scrcpy: ToolInfo };
 export type Device = { serial: string; state: string; model: string | null; product: string | null; transportId: string | null };
+export type MappingMode = "external" | "direct" | "native";
+export type InputBackendMode = "uhid" | "sdk" | "aoa" | "disabled";
+
 export type MirrorOptions = {
   serial: string;
   maxSize: number;
@@ -14,9 +17,16 @@ export type MirrorOptions = {
   launchPandaMousePro: boolean;
   launchAppPackage?: string;
   targetApp?: string;
+  mappingMode?: MappingMode;
+  noKeyRepeat?: boolean;
+  keyboardMode?: InputBackendMode;
+  mouseMode?: InputBackendMode;
+  gamepadEnabled?: boolean;
+  virtualDisplayDpi?: number;
   shortcutMod?: string;
   virtualDisplay: boolean;
   videoCodec?: string;
+  videoEncoder?: string;
   audioCodec?: string;
   audioBufferMs?: number;
   videoBufferMs?: number;
@@ -77,6 +87,9 @@ export type TransportDiagnostics = {
 
 export type ScrcpyDiagnostics = {
   captureFps?: number | null;
+  fpsP1?: number | null;
+  fpsP5?: number | null;
+  skippedFrames: number;
   warningCount: number;
   observedDroppedFrames?: number | null;
   sessionDurationMs: number;
@@ -174,4 +187,74 @@ export type PresetAppInfo = {
   package: string;
   installed: boolean;
   running: boolean;
+};
+
+export type MdnsDevice = {
+  name: string;
+  serviceType: string;
+  endpoint: string;
+};
+
+export type VideoEncoderInfo = {
+  codec: string;
+  name: string;
+  hardware: boolean | null;
+};
+
+export type TuningState = {
+  serial: string;
+  gamePackage: string | null;
+  animationsOff: boolean;
+  cachedAppsFreezer: boolean;
+  gameModeActive: boolean;
+  standbyActive: boolean;
+  dozeWhitelisted: boolean;
+  restrictedPackages: string[];
+  aotCompiledPackages: string[];
+  hasRevertibleChanges: boolean;
+};
+
+export type BindingKind = "tap" | "hold" | "joystick" | "aim" | "swipe" | "repeat";
+
+export type KeyBinding = {
+  id: string;
+  label: string;
+  kind: BindingKind;
+  key: string;
+  x: number;
+  y: number;
+  x2?: number | null;
+  y2?: number | null;
+  radius?: number | null;
+  keyUp?: string | null;
+  keyDown?: string | null;
+  keyLeft?: string | null;
+  keyRight?: string | null;
+  intervalMs?: number | null;
+  durationMs?: number | null;
+};
+
+export type MapperProfile = {
+  id: string;
+  name: string;
+  gamePackage: string;
+  sensitivityX: number;
+  sensitivityY: number;
+  pollHz: number;
+  bindings: KeyBinding[];
+};
+
+export type NativeMapperStatus = {
+  running: boolean;
+  serial: string | null;
+  profileId: string | null;
+  profileName: string | null;
+  screenWidth: number;
+  screenHeight: number;
+  pollHz: number;
+  evdevAvailable: boolean;
+  readableInputDevices: number;
+  permissionHint: string | null;
+  miuiInputWarning: boolean;
+  aimLocked: boolean;
 };

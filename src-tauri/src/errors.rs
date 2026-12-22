@@ -18,6 +18,7 @@ pub(crate) const MIRROR_RUNNING: &str = "E_MIRROR_RUNNING";
 pub(crate) const MIRROR_START: &str = "E_MIRROR_START";
 pub(crate) const MIRROR_STOP: &str = "E_MIRROR_STOP";
 pub(crate) const NO_APPS_SELECTED: &str = "E_NO_APPS_SELECTED";
+pub(crate) const APP_NOT_INSTALLED: &str = "E_APP_NOT_INSTALLED";
 pub(crate) const APP_CLOSE: &str = "E_APP_CLOSE";
 pub(crate) const APP_FOREGROUND: &str = "E_APP_FOREGROUND";
 pub(crate) const APP_PROTECTED: &str = "E_APP_PROTECTED";
@@ -29,6 +30,11 @@ pub(crate) const PROCESS_FORBIDDEN: &str = "E_PROCESS_FORBIDDEN";
 pub(crate) const PROCESS_NOT_FOUND: &str = "E_PROCESS_NOT_FOUND";
 pub(crate) const PROCESS_TERMINATE: &str = "E_PROCESS_TERMINATE";
 pub(crate) const NO_SESSION: &str = "E_NO_SESSION";
+pub(crate) const INVALID_INPUT: &str = "E_INVALID_INPUT";
+pub(crate) const INVALID_PACKAGE: &str = "E_INVALID_PACKAGE";
+pub(crate) const WIRELESS_FAILED: &str = "E_WIRELESS_FAILED";
+pub(crate) const TUNING_FAILED: &str = "E_TUNING_FAILED";
+pub(crate) const MAPPER_FAILED: &str = "E_MAPPER_FAILED";
 pub(crate) const INTERNAL: &str = "E_INTERNAL";
 
 /// `"E_CODE: detail"`.

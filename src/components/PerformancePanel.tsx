@@ -10,6 +10,7 @@ import { PcMemoryCard } from "./performance/PcMemoryCard";
 import { PcProcessList } from "./performance/PcProcessList";
 import { PhoneMemoryCard } from "./performance/PhoneMemoryCard";
 import { PhoneProcessTable } from "./performance/PhoneProcessTable";
+import { AndroidTuningCard } from "./performance/AndroidTuningCard";
 
 interface PerformancePanelProps {
   t: Translator;
@@ -243,6 +244,12 @@ export function PerformancePanel({
         <PcMemoryCard pcStats={pcStats} t={t} />
       </div>
 
+      <AndroidTuningCard
+        selectedSerial={selectedSerial}
+        onNotify={onNotify}
+        t={t}
+      />
+
       {selectedSerial && (
         <PhoneProcessTable
           phoneProcesses={phoneProcesses}
@@ -283,7 +290,7 @@ export function PerformancePanel({
           phoneAppToClose
             ? t("phoneProcessTerminateConfirm", {
                 name: phoneAppToClose.name,
-                pid: phoneAppToClose.pid ?? "—",
+                pid: phoneAppToClose.pid ?? "--",
                 package: phoneAppToClose.package,
               })
             : ""

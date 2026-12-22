@@ -22,6 +22,7 @@ import { PreferencesPanel } from "../components/PreferencesPanel";
 import { DiagnosticsPanel } from "../components/DiagnosticsPanel";
 import { FpsHud } from "../components/FpsHud";
 import { ActivationModal } from "../components/ActivationModal";
+import { WirelessAdbModal } from "../components/WirelessAdbModal";
 import { ToastContainer } from "../components/ToastContainer";
 import { AetherLogo } from "../components/AetherLogo";
 import type { EnvironmentStatus } from "../types";
@@ -40,6 +41,7 @@ export default function Page() {
   const [busy, setBusy] = useState(false);
   const [showDeviceHelp, setShowDeviceHelp] = useState(false);
   const [activeView, setActiveView] = useState<View>("mirror");
+  const [wirelessOpen, setWirelessOpen] = useState(false);
   const [notice, setNotice] = useState<Notice>({ key: "checkingEnvironment" });
 
   const activation = useActivation({
@@ -97,11 +99,41 @@ export default function Page() {
     }
   }, [hasExitedUnexpectedly, setHasExitedUnexpectedly]);
 
+  const handleReconnectAdb = useCallback(async () => {
+    setBusy(true);
+    try {
+      await desktopApi.adbReconnectDevices();
+      addToast({ type: "info", tag: "ADB", message: t("adbReconnected") });
+      await refresh();
+    } catch (error) {
+      addToast({ type: "error", tag: "ADB", message: describeBackendError(t, error) });
+    } finally {
+      setBusy(false);
+    }
+  }, [addToast, refresh, t]);
+
+  const handleRestartAdb = useCallback(async () => {
+    setBusy(true);
+    try {
+      await desktopApi.adbRestartServer();
+      addToast({ type: "info", tag: "ADB", message: t("adbServerRestarted") });
+      await refresh();
+    } catch (error) {
+      addToast({ type: "error", tag: "ADB", message: describeBackendError(t, error) });
+    } finally {
+      setBusy(false);
+    }
+  }, [addToast, refresh, t]);
+
   const selected = useMemo(() => devices.find((device) => device.serial === options.serial), [devices, options.serial]);
   const ready = Boolean(environment?.adb.available && environment?.scrcpy.available && selected?.state === "device");
-  const canActivateApps = Boolean(environment?.adb.available && selected?.state === "device");
+  const mode = options.mappingMode ?? "external";
+  const isExternalMode = mode === "external";
+  const isNativeMode = mode === "native";
+  const canActivateApps = Boolean(isExternalMode && environment?.adb.available && selected?.state === "device");
   const isActivated = activation.isActivated;
-  const canStartMirror = ready && isActivated;
+  // Mirroring stays unblocked in both modes once ADB, scrcpy and the device are ready.
+  const canStartMirror = ready;
 
   async function toggleMirror() {
     setBusy(true);
@@ -109,12 +141,12 @@ export default function Page() {
       const state = mirror.running ? await desktopApi.stop() : await desktopApi.start(options);
       setMirror(state);
       const isStart = state.running;
-      setNotice(isStart ? { key: "mirrorStarted", values: { pid: state.pid ?? "—" } } : { key: "mirrorStopped" });
+      setNotice(isStart ? { key: "mirrorStarted", values: { pid: state.pid ?? "--" } } : { key: "mirrorStopped" });
       addToast({
         type: isStart ? "success" : "info",
         tag: "MIRROR",
         title: t("appTitle"),
-        message: isStart ? t("mirrorStarted", { pid: state.pid ?? "—" }) : t("mirrorStopped"),
+        message: isStart ? t("mirrorStarted", { pid: state.pid ?? "--" }) : t("mirrorStopped"),
       });
     } catch (error) {
       const err = describeBackendError(t, error);
@@ -151,7 +183,7 @@ export default function Page() {
           <span>{ready ? t("connected") : t("checkingEnvironment")}</span>
         </div>
       </header>
-      <nav className="workspace-nav" aria-label="Navegación principal">
+      <nav className="workspace-nav" aria-label={t("mainNavAria")}>
         <button className={activeView === "mirror" ? "active" : ""} onClick={() => setActiveView("mirror")}><MonitorPlay size={15} />{t("tabMirror")}</button>
         <button className={activeView === "performance" ? "active" : ""} onClick={() => setActiveView("performance")}><Activity size={15} />{t("tabPerformance")}</button>
         <button className={activeView === "preferences" ? "active" : ""} onClick={() => setActiveView("preferences")}><SlidersHorizontal size={15} />{t("tabPreferences")}</button>
@@ -161,14 +193,17 @@ export default function Page() {
       {activeView === "mirror" && <>
       <div className="layout">
         <section className="devices-panel">
-          <DeviceList 
-            devices={devices} 
-            selectedSerial={options.serial} 
-            onSelect={(serial) => setOptions(o => ({ ...o, serial }))} 
-            onRefresh={refresh} 
-            busy={busy} 
-            showHelp={showDeviceHelp} 
-            t={t} 
+          <DeviceList
+            devices={devices}
+            selectedSerial={options.serial}
+            onSelect={(serial) => setOptions((o) => ({ ...o, serial }))}
+            onRefresh={refresh}
+            onOpenWireless={() => setWirelessOpen(true)}
+            onReconnectAdb={() => void handleReconnectAdb()}
+            onRestartAdb={() => void handleRestartAdb()}
+            busy={busy}
+            showHelp={showDeviceHelp}
+            t={t}
           />
           <div className="tool-status" style={{marginTop: 16}}>
             <div>
@@ -185,11 +220,12 @@ export default function Page() {
         </section>
 
         <section className="settings-panel">
-          <SettingsPanel 
-            options={options} 
-            setOptions={setOptions} 
+          <SettingsPanel
+            options={options}
+            setOptions={setOptions}
             onOpenTransparency={activation.modal.open}
-            t={t} 
+            onNotify={addToast}
+            t={t}
           />
         </section>
       </div>
@@ -202,41 +238,53 @@ export default function Page() {
           <span>{message}</span>
         </div>
         <div className="footer-actions">
-          {/* Status pill & transparency preview trigger */}
-          <button
-            type="button"
-            className={`keymapper-status-pill ${isActivated ? "active" : ""}`}
-            onClick={activation.modal.open}
-            title={t("viewActivationLogs")}
-          >
-            <i />
-            <span>{t(isActivated ? "keymapperActiveBadge" : "keymapperInactiveBadge")}</span>
-          </button>
+          {!isExternalMode ? (
+            <span className="keymapper-status-pill active" title={t(isNativeMode ? "mappingModeNativeDesc" : "directModeHint")}>
+              <i />
+              <span>{t(isNativeMode ? "nativeModeBadge" : "directModeBadge")}</span>
+            </span>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={`keymapper-status-pill ${isActivated ? "active" : ""}`}
+                onClick={activation.modal.open}
+                title={t("viewActivationLogs")}
+              >
+                <i />
+                <span>{t(isActivated ? "keymapperActiveBadge" : "keymapperInactiveBadge")}</span>
+              </button>
 
-          {/* Deactivate button: ONLY shown if previously activated */}
-          {isActivated && (
-            <button 
-              className="secondary danger-action" 
-              onClick={() => void activation.deactivate()} 
-              disabled={busy || !canActivateApps} 
-              title={t("deactivateApps")}
-            >
-              <ZapOff size={16}/>{t("deactivateApps")}
-            </button>
+              {isActivated && (
+                <button
+                  type="button"
+                  className="secondary danger-action"
+                  onClick={() => void activation.deactivate()}
+                  disabled={busy || !canActivateApps}
+                  title={t("deactivateApps")}
+                >
+                  <ZapOff size={16} aria-hidden="true" />{t("deactivateApps")}
+                </button>
+              )}
+
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => void activation.activate()}
+                disabled={busy || !canActivateApps}
+              >
+                <Zap size={16} aria-hidden="true" />{t("activateApps")}
+              </button>
+            </>
           )}
 
-          <button className="secondary" onClick={() => void activation.activate()} disabled={busy || !canActivateApps}>
-            <Zap size={16}/>{t("activateApps")}
-          </button>
-
-          {/* Mirror button: ONLY enabled once keymapper script is activated (or if already running to stop) */}
-          <button 
-            className={`primary ${mirror.running ? "danger" : canStartMirror ? "pulse-ready" : ""}`} 
-            onClick={() => void toggleMirror()} 
+          <button
+            type="button"
+            className={`primary ${mirror.running ? "danger" : ""}`}
+            onClick={() => void toggleMirror()}
             disabled={busy || (!mirror.running && !canStartMirror)}
-            title={!mirror.running && !isActivated ? t("requireActivationFirst") : undefined}
           >
-            {mirror.running ? <CircleStop size={17}/> : <MonitorPlay size={17}/>} 
+            {mirror.running ? <CircleStop size={17} aria-hidden="true" /> : <MonitorPlay size={17} aria-hidden="true" />}
             {mirror.running ? t("stopMirror") : t(options.virtualDisplay ? "startIndependentDisplay" : "startMirror")}
           </button>
         </div>
@@ -254,6 +302,7 @@ export default function Page() {
         <PreferencesPanel
           options={options}
           setOptions={setOptions}
+          selectedSerial={options.serial}
           locale={locale}
           setLocale={setLocale}
           currentTheme={themeColor}
@@ -272,7 +321,7 @@ export default function Page() {
           onNotify={addToast}
         />
       )}
-      <FpsHud active={mirror.running} />
+      <FpsHud active={mirror.running} title={t("fpsHudTitle")} />
 
       {/* Activation Preview and Transparency Modal */}
       <ActivationModal
@@ -289,8 +338,23 @@ export default function Page() {
         t={t}
       />
 
+      <WirelessAdbModal
+        isOpen={wirelessOpen}
+        onClose={() => setWirelessOpen(false)}
+        devices={devices}
+        selectedSerial={options.serial}
+        onRefreshDevices={refresh}
+        onNotify={addToast}
+        t={t}
+      />
+
       {/* Non-native Aether Toast Notifications */}
-      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <ToastContainer
+        toasts={toasts}
+        onDismiss={dismissToast}
+        ariaLabel={t("notificationsAria")}
+        dismissLabel={t("dismissToast")}
+      />
     </div>
   );
 }

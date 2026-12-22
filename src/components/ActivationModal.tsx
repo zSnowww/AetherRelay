@@ -71,6 +71,16 @@ export function ActivationModal({
     }
   }, [logs, activeTab]);
 
+  // Close modal with Escape when no activation is running.
+  useEffect(() => {
+    if (!isOpen || status === "running") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, status, onClose]);
+
   if (!isOpen) return null;
 
   const handleCopyLogs = () => {
@@ -95,17 +105,17 @@ export function ActivationModal({
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="activation-modal-title">
       <div className="activation-modal">
         {/* Header */}
         <div className="modal-header">
           <div className="modal-title-row">
             <div className={`modal-badge ${status}`}>
-              {status === "running" && <Loader2 size={16} className="spin" />}
-              {status === "success" && <CheckCircle2 size={16} />}
-              {status === "failed" && <XCircle size={16} />}
-              {status === "idle" && <Terminal size={16} />}
-              <span>{t("activationModalTitle")}</span>
+              {status === "running" && <Loader2 size={16} className="spin" aria-hidden="true" />}
+              {status === "success" && <CheckCircle2 size={16} aria-hidden="true" />}
+              {status === "failed" && <XCircle size={16} aria-hidden="true" />}
+              {status === "idle" && <Terminal size={16} aria-hidden="true" />}
+              <span id="activation-modal-title">{t("activationModalTitle")}</span>
             </div>
             {appName && <span className="modal-app-tag">{appName}</span>}
             {serial && <span className="modal-serial-tag">{serial}</span>}
@@ -146,7 +156,7 @@ export function ActivationModal({
         {activeTab === "console" && (
           <div className="modal-body console-view">
             {/* Stepper tracker */}
-            <div className="stepper-container" aria-label="Progreso de activación">
+            <div className="stepper-container" aria-label={t("activationProgressAria")}>
               {steps.map((st, idx) => {
                 const isDone = currentStepIndex > idx || status === "success";
                 const isCurrent = currentStepIndex === idx && status === "running";
@@ -224,8 +234,8 @@ export function ActivationModal({
               <div className="terminal-logs">
                 {logs.length === 0 ? (
                   <div className="terminal-empty">
-                    <Loader2 size={16} className="spin" />
-                    <span>Iniciando comunicación con el dispositivo...</span>
+                    <Loader2 size={16} className="spin" aria-hidden="true" />
+                    <span>{t("activationLogsWaiting")}</span>
                   </div>
                 ) : (
                   logs.map((log, i) => (
@@ -319,15 +329,15 @@ export function ActivationModal({
             )}
 
             {status === "success" && onStartMirror && (
-              <button 
-                type="button" 
-                className="primary pulse-ready" 
+              <button
+                type="button"
+                className="primary"
                 onClick={() => {
                   onClose();
                   onStartMirror();
                 }}
               >
-                <MonitorPlay size={16} />
+                <MonitorPlay size={16} aria-hidden="true" />
                 <span>{t("startMirrorNow")}</span>
               </button>
             )}

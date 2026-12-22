@@ -20,8 +20,8 @@ export function ConfirmModal({
   description,
   badge,
   badgeType = "danger",
-  confirmText = "Confirmar",
-  cancelText = "Cancelar",
+  confirmText = "Confirm",
+  cancelText = "Cancel",
   isDanger = false,
   onConfirm,
   onCancel,
@@ -68,8 +68,9 @@ export function ConfirmModal({
             className="modal-close-btn"
             onClick={onCancel}
             title={cancelText}
+            aria-label={cancelText}
           >
-            <X size={15} />
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
 

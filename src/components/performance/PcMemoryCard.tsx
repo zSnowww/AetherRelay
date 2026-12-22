@@ -46,7 +46,7 @@ export function PcMemoryCard({ pcStats, t }: { pcStats: SystemStats | null; t: T
                 ? t("freeMemory", {
                     free: formatMemory(pcStats.totalMemoryBytes - pcStats.usedMemoryBytes),
                   })
-                : "—"}
+                : "--"}
             </span>
           </div>
 

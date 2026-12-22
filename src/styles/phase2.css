@@ -1,0 +1,320 @@
+/* Phase 2: Wireless ADB modal, encoder row, virtual display extras, and reversible Android tuning. */
+
+.text-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: #f4f4f5;
+  background: #0d0d0f;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+.text-input:hover {
+  border-color: var(--border-strong);
+  background: #121214;
+}
+.text-input:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wireless-modal {
+  width: min(560px, 100%);
+}
+.wireless-subtitle {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.wireless-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wireless-field-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.wireless-actions-row {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wireless-list-block {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.wireless-empty {
+  color: var(--text-subtle);
+  font-size: 11px;
+}
+.wireless-list {
+  display: grid;
+  gap: 7px;
+}
+.wireless-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.02);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+.wireless-item:hover {
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.045);
+}
+.wireless-item:active {
+  transform: scale(0.98);
+}
+.wireless-item strong {
+  font-size: 11.5px;
+}
+.wireless-item small {
+  margin-left: auto;
+  color: var(--text-subtle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+}
+.wireless-connected-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.wireless-connected-row strong,
+.wireless-connected-row small {
+  display: block;
+}
+.wireless-connected-row strong {
+  font-size: 11.5px;
+}
+.wireless-connected-row small {
+  color: var(--text-subtle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+}
+
+.virtual-display-extras {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(130px, 0.7fr);
+  gap: 10px;
+  margin-top: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.encoder-control-stack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.encoder-control-stack select {
+  min-width: 190px;
+}
+
+.tuning-panel {
+  margin-top: 14px;
+  padding: 18px 20px;
+}
+.tuning-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tuning-panel-note {
+  margin: 4px 0 14px;
+}
+.tuning-ledger-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.tuning-toggle-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.018);
+  cursor: pointer;
+}
+.tuning-toggle-item strong,
+.tuning-toggle-item small {
+  display: block;
+}
+.tuning-toggle-item strong {
+  font-size: 11.5px;
+  color: #f4f4f5;
+}
+.tuning-toggle-item small {
+  margin-top: 3px;
+  color: var(--text-subtle);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.tuning-game-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.tuning-game-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .wireless-field-grid,
+  .virtual-display-extras,
+  .tuning-ledger-grid {
+    grid-template-columns: 1fr;
+  }
+  .tuning-game-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .encoder-control-stack {
+    justify-content: flex-start;
+  }
+  .encoder-control-stack select {
+    min-width: 0;
+  }
+}
+
+/* Phase 3: Native desktop keymapper panel. */
+.native-mapper-panel {
+  margin-top: 14px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.018);
+}
+.native-mapper-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.native-mapper-header h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f4f4f5;
+}
+.native-mapper-meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-subtle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+}
+.native-mapper-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.native-mapper-actions button {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 10.5px;
+}
+.native-mapper-warning {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.08);
+  color: #fde68a;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.native-mapper-controls {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.3fr) minmax(90px, 0.8fr) repeat(2, minmax(76px, 0.6fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.native-bindings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 0 8px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.native-bindings-list {
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.native-binding-row {
+  display: grid;
+  grid-template-columns: minmax(82px, 0.9fr) minmax(88px, 1fr) repeat(2, minmax(60px, 0.6fr)) 28px;
+  gap: 6px;
+  align-items: center;
+}
+.native-binding-row select,
+.native-binding-row input {
+  height: 32px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: #f4f4f5;
+  background: #0d0d0f;
+  font-size: 10.5px;
+}
+
+@media (max-width: 768px) {
+  .native-mapper-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+  .native-binding-row {
+    grid-template-columns: 1fr 1fr 56px 56px 32px;
+  }
+  .native-mapper-actions button {
+    min-height: 44px;
+  }
+}

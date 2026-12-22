@@ -5,7 +5,8 @@ import {
   Volume2,
   Palette,
   RotateCcw,
-  Sparkles,
+  Cpu,
+  Check,
   Sliders,
   HelpCircle,
   Globe,
@@ -14,11 +15,12 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { check, type Update } from "@tauri-apps/plugin-updater";
+import { desktopApi } from "../api";
 import packageMetadata from "../../package.json";
 import { ConfirmModal } from "./ConfirmModal";
 import { PrefRow } from "./ui/PrefRow";
 import { GAMING_PROFILE, resetOptions } from "../config/profiles";
-import type { MirrorOptions, ToastNotification } from "../types";
+import type { InputBackendMode, MirrorOptions, ToastNotification, VideoEncoderInfo } from "../types";
 import type { Locale, MessageKey } from "../i18n";
 import { THEME_PALETTES } from "../config/themes";
 
@@ -26,6 +28,7 @@ import { THEME_PALETTES } from "../config/themes";
 interface PreferencesPanelProps {
   options: MirrorOptions;
   setOptions: React.Dispatch<React.SetStateAction<MirrorOptions>>;
+  selectedSerial?: string;
   locale: Locale;
   setLocale: (locale: Locale) => void;
   currentTheme?: string;
@@ -37,6 +40,7 @@ interface PreferencesPanelProps {
 export function PreferencesPanel({
   options,
   setOptions,
+  selectedSerial,
   locale,
   setLocale,
   currentTheme = "lime",
@@ -45,8 +49,10 @@ export function PreferencesPanel({
   t,
 }: PreferencesPanelProps) {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [encoders, setEncoders] = useState<VideoEncoderInfo[]>([]);
+  const [scanningEncoders, setScanningEncoders] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<
-    "idle" | "checking" | "upToDate" | "available" | "downloading" | "installed" | "error"
+    "idle" | "checking" | "upToDate" | "external" | "available" | "downloading" | "installed" | "error"
   >("idle");
   const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null);
   const [downloadProgress, setDownloadProgress] = useState(0);
@@ -76,10 +82,17 @@ export function PreferencesPanel({
     } catch (err) {
       console.error("Failed to check for updates:", err);
       const errStr = String(err);
-      if (
+      if (errStr.includes("TargetsNotFound") || errStr.includes("platform")) {
+        setUpdateStatus("external");
+        onNotify?.({
+          type: "info",
+          tag: "UPDATE",
+          title: t("appTitle"),
+          message: t("updateManagedExternally"),
+        });
+      } else if (
         errStr.includes("404") ||
         errStr.includes("ReleaseNotFound") ||
-        errStr.includes("TargetsNotFound") ||
         errStr.includes("not found")
       ) {
         setUpdateStatus("upToDate");
@@ -155,6 +168,28 @@ export function PreferencesPanel({
     });
   }
 
+  async function handleScanEncoders() {
+    if (!selectedSerial) return;
+    setScanningEncoders(true);
+    try {
+      const found = await desktopApi.listVideoEncoders(selectedSerial);
+      setEncoders(found);
+      onNotify?.({
+        type: found.length > 0 ? "success" : "info",
+        tag: "ENCODER",
+        message: found.length > 0 ? t("encodersFound", { count: found.length }) : t("encodersEmpty"),
+      });
+    } catch (err) {
+      onNotify?.({
+        type: "error",
+        tag: "ERROR",
+        message: String(err),
+      });
+    } finally {
+      setScanningEncoders(false);
+    }
+  }
+
   return (
     <section className="preferences-view">
       <div className="view-heading">
@@ -183,7 +218,7 @@ export function PreferencesPanel({
 
         {/* Row: Low-end gaming profile */}
         <PrefRow
-          icon={<Sparkles size={17} />}
+          icon={<Cpu size={17} aria-hidden="true" />}
           title={t("gamingProfileTitle")}
           description={t("gamingProfileDesc")}
         >
@@ -211,7 +246,7 @@ export function PreferencesPanel({
 
         {/* Row: Video Codec */}
         <PrefRow
-          icon={<Video size={17} />}
+          icon={<Video size={17} aria-hidden="true" />}
           title={t("videoCodecLabel")}
           description={t("videoCodecDesc")}
         >
@@ -226,6 +261,44 @@ export function PreferencesPanel({
             <option value="h265">{t("codecH265")}</option>
             <option value="av1">{t("codecAV1")}</option>
           </select>
+        </PrefRow>
+
+        {/* Row: Hardware Video Encoder */}
+        <PrefRow
+          icon={<Cpu size={17} aria-hidden="true" />}
+          title={t("videoEncoderLabel")}
+          description={t("videoEncoderDesc")}
+        >
+          <div className="encoder-control-stack">
+            <select
+              value={options.videoEncoder ?? "auto"}
+              onChange={(e) =>
+                setOptions((val) => ({ ...val, videoEncoder: e.target.value }))
+              }
+            >
+              <option value="auto">{t("encoderAuto")}</option>
+              {options.videoEncoder &&
+                options.videoEncoder !== "auto" &&
+                !encoders.some((enc) => enc.name === options.videoEncoder) && (
+                  <option value={options.videoEncoder}>{options.videoEncoder}</option>
+                )}
+              {encoders.map((enc) => (
+                <option key={`${enc.codec}-${enc.name}`} value={enc.name}>
+                  {enc.name} ({enc.codec}{enc.hardware === true ? ", HW" : enc.hardware === false ? ", SW" : ""})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="secondary"
+              style={{ minHeight: 34, fontSize: 11 }}
+              disabled={scanningEncoders || !selectedSerial}
+              onClick={() => void handleScanEncoders()}
+            >
+              <RefreshCw size={13} className={scanningEncoders ? "spin" : ""} aria-hidden="true" />
+              {t("scanEncodersBtn")}
+            </button>
+          </div>
         </PrefRow>
 
         {/* Row: Video Buffer */}
@@ -336,6 +409,62 @@ export function PreferencesPanel({
           </select>
         </PrefRow>
 
+        {/* Row: Keyboard Backend */}
+        <PrefRow
+          icon={<Keyboard size={17} aria-hidden="true" />}
+          title={t("keyboardModeLabel")}
+          description={t("keyboardModeDesc")}
+        >
+          <select
+            value={options.keyboardMode ?? "uhid"}
+            onChange={(e) =>
+              setOptions((value) => ({ ...value, keyboardMode: e.target.value as InputBackendMode }))
+            }
+          >
+            <option value="uhid">UHID</option>
+            <option value="sdk">SDK</option>
+            <option value="aoa">AOA (USB)</option>
+            <option value="disabled">Disabled</option>
+          </select>
+        </PrefRow>
+
+        {/* Row: Mouse Backend */}
+        <PrefRow
+          icon={<Sliders size={17} aria-hidden="true" />}
+          title={t("mouseModeLabel")}
+          description={t("mouseModeDesc")}
+        >
+          <select
+            value={options.mouseMode ?? "uhid"}
+            onChange={(e) =>
+              setOptions((value) => ({ ...value, mouseMode: e.target.value as InputBackendMode }))
+            }
+          >
+            <option value="uhid">UHID</option>
+            <option value="sdk">SDK</option>
+            <option value="aoa">AOA (USB)</option>
+            <option value="disabled">Disabled</option>
+          </select>
+        </PrefRow>
+
+        {/* Row: Gamepad Forwarding */}
+        <PrefRow
+          icon={<Cpu size={17} aria-hidden="true" />}
+          title={t("gamepadEnabledLabel")}
+          description={t("gamepadEnabledDesc")}
+        >
+          <label className="toggle-row" style={{ padding: 0 }}>
+            <input
+              type="checkbox"
+              checked={Boolean(options.gamepadEnabled)}
+              onChange={(e) =>
+                setOptions((value) => ({ ...value, gamepadEnabled: e.target.checked }))
+              }
+            />
+            <i />
+          </label>
+        </PrefRow>
+
         {/* Row: WASD Diagnostics */}
         <PrefRow
           icon={<HelpCircle size={17} />}
@@ -362,7 +491,29 @@ export function PreferencesPanel({
           <div className="theme-palette-picker">
             {THEME_PALETTES.map((palette) => {
               const isSelected = currentTheme === palette.id;
-              return (
+              async function handleScanEncoders() {
+    if (!selectedSerial) return;
+    setScanningEncoders(true);
+    try {
+      const found = await desktopApi.listVideoEncoders(selectedSerial);
+      setEncoders(found);
+      onNotify?.({
+        type: found.length > 0 ? "success" : "info",
+        tag: "ENCODER",
+        message: found.length > 0 ? t("encodersFound", { count: found.length }) : t("encodersEmpty"),
+      });
+    } catch (err) {
+      onNotify?.({
+        type: "error",
+        tag: "ERROR",
+        message: String(err),
+      });
+    } finally {
+      setScanningEncoders(false);
+    }
+  }
+
+  return (
                 <button
                   key={palette.id}
                   type="button"
@@ -383,7 +534,7 @@ export function PreferencesPanel({
                     style={{ background: palette.hex }}
                   />
                   <span className="chip-name">{t(palette.nameKey)}</span>
-                  {isSelected && <Sparkles size={12} className="chip-icon" />}
+                  {isSelected && <Check size={12} className="chip-icon" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -439,6 +590,10 @@ export function PreferencesPanel({
                   ? t("updateAvailable", { version: availableUpdate.version })
                   : updateStatus === "upToDate"
                   ? t("appUpToDate", { version: packageMetadata.version })
+                  : updateStatus === "external"
+                  ? t("updateManagedExternally")
+                  : updateStatus === "installed"
+                  ? t("updateInstalledRestart")
                   : updateStatus === "checking"
                   ? t("checkingForUpdates")
                   : updateStatus === "downloading"

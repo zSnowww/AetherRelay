@@ -825,14 +825,26 @@ pub(crate) fn get_session_diagnostics_internal(tracker: &SessionTracker) -> Sess
         pipeline: pipe,
     };
 
-    let (fps, warnings, drops) = if let Ok(t) = tracker.scrcpy_telemetry.lock() {
-        (t.fps, t.warning_count, t.observed_dropped_frames)
-    } else {
-        (None, 0, None)
-    };
+    let (fps, fps_p1, fps_p5, skipped, warnings, drops) =
+        if let Ok(t) = tracker.scrcpy_telemetry.lock() {
+            let (p1, p5) = crate::scrcpy::fps_percentiles(&t.fps_samples);
+            (
+                t.fps,
+                p1,
+                p5,
+                t.skipped_frames,
+                t.warning_count,
+                t.observed_dropped_frames,
+            )
+        } else {
+            (None, None, None, 0, 0, None)
+        };
 
     let scrcpy_diag = ScrcpyDiagnostics {
         capture_fps: fps,
+        fps_p1,
+        fps_p5,
+        skipped_frames: skipped,
         warning_count: warnings,
         observed_dropped_frames: drops,
         session_duration_ms: tracker.elapsed_ms(),
@@ -939,22 +951,27 @@ pub(crate) fn export_diagnostics_json(
         pipeline: pipe,
     };
 
-    let (fps, warnings, drops, full_logs) = if let Ok(t) = tracker.scrcpy_telemetry.lock() {
-        let in_memory_logs: Vec<ScrcpyLogEntry> = t.logs.iter().cloned().collect();
-        let logs_to_use = if in_memory_logs.len() >= logs.len() {
-            in_memory_logs
+    let (fps, fps_p1, fps_p5, skipped, warnings, drops, full_logs) =
+        if let Ok(t) = tracker.scrcpy_telemetry.lock() {
+            let in_memory_logs: Vec<ScrcpyLogEntry> = t.logs.iter().cloned().collect();
+            let logs_to_use = if in_memory_logs.len() >= logs.len() {
+                in_memory_logs
+            } else {
+                logs
+            };
+            let (p1, p5) = crate::scrcpy::fps_percentiles(&t.fps_samples);
+            (
+                t.fps,
+                p1,
+                p5,
+                t.skipped_frames,
+                t.warning_count,
+                t.observed_dropped_frames,
+                logs_to_use,
+            )
         } else {
-            logs
+            (None, None, None, 0, 0, None, logs)
         };
-        (
-            t.fps,
-            t.warning_count,
-            t.observed_dropped_frames,
-            logs_to_use,
-        )
-    } else {
-        (None, 0, None, logs)
-    };
 
     let summary = SessionDiagnostics {
         metadata: meta.clone(),
@@ -962,6 +979,9 @@ pub(crate) fn export_diagnostics_json(
         transport: trans,
         scrcpy: ScrcpyDiagnostics {
             capture_fps: fps,
+            fps_p1,
+            fps_p5,
+            skipped_frames: skipped,
             warning_count: warnings,
             observed_dropped_frames: drops,
             session_duration_ms: tracker.elapsed_ms(),

@@ -18,10 +18,10 @@ interface UseActivationArgs {
 }
 
 /** Progress shown while the backend runs; the real logs replace these when it returns. */
-const PROGRESS_STEPS: Array<{ afterMs: number; message: (targetApp: string) => string }> = [
-  { afterMs: 700, message: (target) => `[TARGET] Buscando mapeador objetivo (${target})...` },
-  { afterMs: 1700, message: () => "[APP] Lanzando app de mapeo en el dispositivo Android..." },
-  { afterMs: 3400, message: () => "[DAEMON] Inyectando script del servidor daemon sin root..." },
+const PROGRESS_STEPS: Array<{ afterMs: number; key: MessageKey }> = [
+  { afterMs: 700, key: "activationStepTarget" },
+  { afterMs: 1700, key: "activationStepLaunch" },
+  { afterMs: 3400, key: "activationStepDaemon" },
 ];
 
 function logLine(message: string, isError = false): ActivationLog {
@@ -55,13 +55,13 @@ export function useActivation({ serial, targetApp, t, addToast, setNotice, setBu
     setStatus("running");
     setStepIndex(0);
     setError(undefined);
-    setLogs([logLine(`[ADB] Verificando conexión con dispositivo ${serial}...`)]);
+    setLogs([logLine(t("activationStepAdbInit", { serial }))]);
     setNotice({ key: "activatingApps" });
 
     const timers = PROGRESS_STEPS.map((step, index) =>
       setTimeout(() => {
         setStepIndex(index + 1);
-        setLogs((prev) => [...prev, logLine(step.message(targetApp ?? "auto"))]);
+        setLogs((prev) => [...prev, logLine(t(step.key, { target: targetApp ?? "auto" }))]);
       }, step.afterMs),
     );
 
@@ -70,7 +70,7 @@ export function useActivation({ serial, targetApp, t, addToast, setNotice, setBu
       setStepIndex(PROGRESS_STEPS.length + 1);
       setStatus("success");
       setTargetName(res.appName);
-      setLogs(res.logs?.length ? res.logs : [logLine(`[SUCCESS] ¡Mapeador ${res.appName} activado con éxito!`)]);
+      setLogs(res.logs?.length ? res.logs : [logLine(t("activationFallbackSuccess", { app: res.appName }))]);
       setActivatedDevices((prev) => ({ ...prev, [serial]: true }));
       setNotice({ key: "activationCommandCompleted", values: { app: res.appName } });
       addToast({ type: "success", tag: "KEYMAPPER", title: res.appName, message: t("activationStatusSuccess") });

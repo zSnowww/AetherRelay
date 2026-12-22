@@ -6,14 +6,19 @@ import type {
   DeviceMemoryStats,
   EnvironmentStatus,
   GameBoostResult,
+  MapperProfile,
+  MdnsDevice,
   MirrorOptions,
   MirrorState,
+  NativeMapperStatus,
   PhoneProcessInfo,
   ScrcpyLogEntry,
   SessionDiagnostics,
   SessionSample,
   StutterBookmark,
   SystemStats,
+  TuningState,
+  VideoEncoderInfo,
 } from "./types";
 
 function invokeDesktop<T>(command: string, args?: Record<string, unknown>) {
@@ -38,8 +43,32 @@ export const desktopApi = {
   stop: () => invokeDesktop<MirrorState>("stop_mirror"),
   state: () => invokeDesktop<MirrorState>("mirror_state"),
   fps: () => invokeDesktop<number | null>("mirror_fps"),
+  listVideoEncoders: (serial: string) => invokeDesktop<VideoEncoderInfo[]>("list_video_encoders", { serial }),
   systemStats: () => invokeDesktop<SystemStats>("system_stats"),
   terminateProcess: (pid: number) => invokeDesktop<void>("terminate_process", { pid }),
+
+  // ── Wireless ADB & Server Maintenance ─────────────────────────────────────
+  listMdnsServices: () => invokeDesktop<MdnsDevice[]>("adb_list_mdns_services"),
+  adbPair: (endpoint: string, code: string) => invokeDesktop<string>("adb_pair", { endpoint, code }),
+  adbConnect: (endpoint: string) => invokeDesktop<string>("adb_connect", { endpoint }),
+  adbDisconnect: (endpoint: string) => invokeDesktop<string>("adb_disconnect", { endpoint }),
+  adbEnableTcpip: (serial: string, port = 5555) => invokeDesktop<string>("adb_enable_tcpip", { serial, port }),
+  adbRestartServer: () => invokeDesktop<void>("adb_restart_server"),
+  adbReconnectDevices: () => invokeDesktop<void>("adb_reconnect_devices"),
+
+  // ── Reversible Android Tuning ─────────────────────────────────────────────
+  getTuningState: (serial: string) => invokeDesktop<TuningState>("get_tuning_state", { serial }),
+  setAnimationsDisabled: (serial: string, disabled: boolean) =>
+    invokeDesktop<TuningState>("set_animations_disabled", { serial, disabled }),
+  setCachedFreezerEnabled: (serial: string, enabled: boolean) =>
+    invokeDesktop<TuningState>("set_cached_freezer_enabled", { serial, enabled }),
+  applyGameTuning: (serial: string, pkg: string) =>
+    invokeDesktop<TuningState>("apply_game_tuning", { serial, package: pkg }),
+  compileGameAot: (serial: string, pkg: string) =>
+    invokeDesktop<TuningState>("compile_game_aot", { serial, package: pkg }),
+  setBackgroundRestricted: (serial: string, pkg: string, restricted: boolean) =>
+    invokeDesktop<TuningState>("set_background_restricted", { serial, package: pkg, restricted }),
+  revertAllTuning: (serial: string) => invokeDesktop<TuningState>("revert_all_tuning", { serial }),
 
   // ── Session Diagnostics & Stutter Toolkit ─────────────────────────────────
   sessionDiagnostics: () => invokeDesktop<SessionDiagnostics | null>("get_session_diagnostics"),
@@ -50,6 +79,17 @@ export const desktopApi = {
   scrcpyLogs: (limit?: number) => invokeDesktop<ScrcpyLogEntry[]>("get_scrcpy_logs", { limit }),
   clearScrcpyLogs: () => invokeDesktop<void>("clear_scrcpy_logs"),
   setDiagnosticsProbes: (enabled: boolean) => invokeDesktop<void>("set_diagnostics_probes", { enabled }),
+
+  // ── Native PC Keymapper (Phase 3) ─────────────────────────────────────────
+  mapperStatus: (serial?: string) => invokeDesktop<NativeMapperStatus>("mapper_status", { serial: serial || null }),
+  mapperListProfiles: () => invokeDesktop<MapperProfile[]>("mapper_list_profiles"),
+  mapperSaveProfile: (profile: MapperProfile) => invokeDesktop<MapperProfile>("mapper_save_profile", { profile }),
+  mapperDeleteProfile: (id: string) => invokeDesktop<void>("mapper_delete_profile", { id }),
+  mapperImportBluestacks: (rawJson: string, name?: string) =>
+    invokeDesktop<MapperProfile>("mapper_import_bluestacks", { rawJson, name: name || null }),
+  startNativeMapper: (serial: string, profileId: string, grabInput = false) =>
+    invokeDesktop<NativeMapperStatus>("start_native_mapper", { serial, profileId, grabInput }),
+  stopNativeMapper: () => invokeDesktop<NativeMapperStatus>("stop_native_mapper"),
 };
 
 export function onStutterMarked(callback: () => void): Promise<UnlistenFn> {

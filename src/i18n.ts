@@ -18,6 +18,8 @@ const zh = {
   enableUsbDebugging: "开启 USB 调试并允许此电脑进行调试",
   connected: "已连接",
   unauthorized: "未授权",
+  deviceOffline: "离线",
+  deviceNoPermissions: "无权限",
   unavailable: "未找到",
   available: "可用",
   mirrorSettings: "镜像设置",
@@ -36,9 +38,16 @@ const zh = {
   startFullscreen: "启动即全屏",
   alwaysOnTop: "窗口置顶",
   launchPmp: "启动镜像时打开选中的映射 App",
+  noKeyRepeatLabel: "禁用按键连发 (--no-key-repeat)",
   turnScreenOff: "启动后关闭手机屏幕",
   mappingMode: "键鼠映射模式",
-  mappingDescription: "默认使用 -K -M 与 --mouse-bind=++++:++++，键盘和全部鼠标按键直接发送给手机。",
+  mappingModeExternal: "外部 Android 映射器",
+  mappingModeDirect: "直接镜像 / 原生键鼠",
+  mappingModeExternalDesc: "通过 Panda / GG Mouse Pro / Shizuku 激活触控映射，同时保留直接镜像。",
+  mappingModeDirectDesc: "跳过外部映射器，仅使用 scrcpy 原生键盘鼠标转发 (-K -M)。",
+  directModeBadge: "直接输入",
+  directModeHint: "原生键鼠模式，无需激活外部映射器",
+  mappingDescription: "使用 -K -M 与 --mouse-bind=++++:++++，键盘和全部鼠标按键直接发送给手机。",
   enabledByDefault: "默认开启",
   virtualDisplayUnavailable: "独立投屏模式",
   virtualDisplayDescription: "将游戏独立投到电脑上游玩，手机主屏仍可正常操作；需要 Android 10 或更高版本。",
@@ -247,7 +256,117 @@ const zh = {
   ,updateAvailable: "发现新版本 v{version}！"
   ,downloadAndInstall: "立即下载并安装"
   ,downloadingUpdate: "正在下载更新…"
-  ,updateInstalledRestart: "更新已安装完毕，正在重启…"
+  ,activationStepAdbInit: "[ADB] 正在检查设备 {serial} 的连接..."
+  ,activationStepTarget: "[TARGET] 正在查找目标映射器 ({target})..."
+  ,activationStepLaunch: "[APP] 正在 Android 设备上启动映射 App..."
+  ,activationStepDaemon: "[DAEMON] 正在运行无 Root 激活脚本..."
+  ,activationFallbackSuccess: "[SUCCESS] 已激活 {app}"
+  ,activationLogsWaiting: "正在连接设备..."
+  ,activationProgressAria: "激活进度"
+  ,mainNavAria: "主导航"
+  ,notificationsAria: "通知"
+  ,dismissToast: "关闭通知"
+  ,fpsHudTitle: "scrcpy 报告的采集帧率"
+  ,sessionLabel: "会话"
+  ,inactiveLabel: "未活动"
+  ,dropsLabel: "丢帧"
+  ,skippedLabel: "跳帧"
+  ,thermalElevated: "偏高"
+  ,thermalNormal: "正常"
+  ,durationLabel: "时长"
+  ,warningsLabel: "警告"
+  ,latencyLabel: "延迟"
+  ,tempLabel: "温度"
+  ,usbLabel: "USB"
+  ,verboseLogsLabel: "详细日志 (--verbosity=debug)"
+  ,verboseLogsDesc: "记录 scrcpy 调试输出以捕获编码器与解码器名称。"
+  ,bufferZeroShort: "无缓冲"
+  ,bufferJitterShort: "抖动缓冲"
+  ,appNotInstalled: "设备未安装应用: {detail}"
+  ,updateManagedExternally: "当前安装包平台不支持自动更新，请通过包管理器或 GitHub Releases 更新。"
+  ,updateInstalledRestart: "更新已安装，请重启 Aether Relay 以应用。"
+  ,invalidInputError: "参数格式无效: {detail}"
+  ,invalidPackageError: "Android 包名无效: {detail}"
+  ,wirelessFailedError: "无线 ADB 操作失败: {detail}"
+  ,tuningFailedError: "Android 优化失败: {detail}"
+  ,wirelessAdbTitle: "无线 ADB"
+  ,wirelessAdbBtn: "无线"
+  ,wirelessSubtitle: "通过 Android 11+ 配对码或 USB TCP/IP 5555 连接。"
+  ,wirelessTabPair: "配对 (Android 11+)"
+  ,wirelessTabConnect: "直接连接"
+  ,wirelessTabTcpip: "USB 转 Wi-Fi"
+  ,wirelessDiscoverBtn: "扫描 mDNS"
+  ,wirelessNoServices: "未发现 mDNS 无线调试服务。请在手机开启“无线调试”。"
+  ,wirelessEndpointLabel: "IP 和端口"
+  ,wirelessCodeLabel: "6 位配对码"
+  ,wirelessPairBtn: "配对"
+  ,wirelessConnectBtn: "连接"
+  ,wirelessDisconnectBtn: "断开"
+  ,wirelessEnableTcpipBtn: "启用 TCP/IP 5555 并连接"
+  ,wirelessTcpipHint: "需要当前通过 USB 连接且在同一 Wi-Fi 网络。"
+  ,wirelessPairSuccess: "配对成功: {endpoint}"
+  ,wirelessConnectSuccess: "已连接: {endpoint}"
+  ,wirelessDisconnectSuccess: "已断开: {endpoint}"
+  ,wirelessTcpipSuccess: "已切换到无线: {endpoint}"
+  ,adbReconnectBtn: "重连 ADB"
+  ,adbRestartServerBtn: "重启 ADB 服务"
+  ,adbServerRestarted: "ADB 服务已重启"
+  ,adbReconnected: "已请求 ADB 重新连接"
+  ,videoEncoderLabel: "硬件编码器"
+  ,videoEncoderDesc: "列出并选择手机实际的 MediaCodec 编码器。若默认编码器延迟较高可手动切换。"
+  ,scanEncodersBtn: "检测编码器"
+  ,encoderAuto: "自动 (默认)"
+  ,encodersFound: "已检测到 {count} 个视频编码器"
+  ,encodersEmpty: "未检测到编码器，请确认设备已连接。"
+  ,keyboardModeLabel: "键盘后端"
+  ,keyboardModeDesc: "UHID 模拟物理键盘 (推荐)；SDK 兼容旧设备；AOA 仅限 USB。"
+  ,mouseModeLabel: "鼠标后端"
+  ,mouseModeDesc: "UHID 模拟物理鼠标 (推荐)；SDK 注入系统事件；AOA 仅限 USB。"
+  ,gamepadEnabledLabel: "手柄转发 (--gamepad=uhid)"
+  ,gamepadEnabledDesc: "通过 UHID 将 PC 手柄作为物理手柄透传给 Android。"
+  ,virtualDisplayDpiLabel: "独立投屏 DPI"
+  ,virtualDisplayPackageLabel: "独立投屏启动包名 (可选)"
+  ,virtualDisplayPackagePlaceholder: "例如 com.dts.freefiremax"
+  ,dpiAuto: "自动"
+  ,tuningTitle: "Android 可逆优化 (无 Root)"
+  ,tuningSubtitle: "每次修改前都会记录原值，可随时一键还原。"
+  ,tuningNoDevice: "连接并选择设备后可启用可逆优化。"
+  ,tuningRevertAll: "全部还原"
+  ,tuningReverted: "已还原此设备记录的所有优化"
+  ,tuningAnimationsLabel: "关闭系统动画"
+  ,tuningAnimationsDesc: "将 window / transition / animator 缩放设为 0。"
+  ,tuningFreezerLabel: "缓存应用冻结器"
+  ,tuningFreezerDesc: "启用 global cached_apps_freezer 减少后台唤醒。"
+  ,tuningGamePkgLabel: "目标游戏包名"
+  ,tuningApplyGameBtn: "应用游戏模式"
+  ,tuningCompileAotBtn: "AOT 编译 (speed)"
+  ,tuningGameApplied: "已对 {pkg} 应用游戏模式与白名单"
+  ,tuningAotDone: "已完成 {pkg} 的 speed 编译"
+  ,tuningRestrictLabel: "限制后台"
+  ,tuningRestrictedBadge: "已限制后台"
+  ,tuningActiveBadge: "已启用"
+  ,mapperFailedError: "原生映射器错误: {detail}"
+  ,mappingModeNative: "原生 PC 映射器"
+  ,mappingModeNativeDesc: "使用 scrcpy 控制通道和 Linux evdev 直接注入触控，无需安装手机端映射 App。"
+  ,nativeModeBadge: "原生映射"
+  ,nativeMapperTitle: "原生桌面映射器"
+  ,nativeMapperStart: "启动原生映射"
+  ,nativeMapperStop: "停止原生映射"
+  ,nativeMapperRunning: "运行中"
+  ,nativeMapperStopped: "已停止"
+  ,nativeProfileLabel: "控制配置"
+  ,nativePollHzLabel: "相机采样率"
+  ,nativeSensXLabel: "灵敏度 X"
+  ,nativeSensYLabel: "灵敏度 Y"
+  ,nativeGrabInputLabel: "独占捕获输入 (EVIOCGRAB)"
+  ,nativeImportBluestacks: "导入 BlueStacks .cfg"
+  ,nativeImportSuccess: "已导入配置: {name}"
+  ,nativeSaveProfile: "保存参数"
+  ,nativeProfileSaved: "已保存配置: {name}"
+  ,nativeAddBinding: "添加按键"
+  ,nativeMiuiWarning: "检测到 MIUI/HyperOS，请在开发者选项中开启“USB 调试（安全设置）”。"
+  ,nativeEvdevOk: "evdev 就绪 ({count} 个输入设备可读)"
+  ,nativeBindingsCount: "{count} 个按键映射"
   ,updateCheckFailed: "检查更新失败，请稍后重试"
   ,checkForUpdatesDesc: "在 GitHub Releases 上检查是否有可用的新版 Aether Relay。"
   ,tabDiagnostics: "诊断"
@@ -340,6 +459,8 @@ const en: Record<keyof typeof zh, string> = {
   enableUsbDebugging: "Enable USB debugging and authorize this computer",
   connected: "Connected",
   unauthorized: "Unauthorized",
+  deviceOffline: "Offline",
+  deviceNoPermissions: "No permissions",
   unavailable: "Not found",
   available: "Available",
   mirrorSettings: "Mirror settings",
@@ -358,8 +479,15 @@ const en: Record<keyof typeof zh, string> = {
   startFullscreen: "Start fullscreen",
   alwaysOnTop: "Always on top",
   launchPmp: "Open selected Keymapper when mirroring starts",
+  noKeyRepeatLabel: "Disable key repeat (--no-key-repeat)",
   turnScreenOff: "Turn phone screen off after starting",
-  mappingMode: "Keyboard & mouse mapping",
+  mappingMode: "Keyboard & mouse mode",
+  mappingModeExternal: "External Android mapper",
+  mappingModeDirect: "Direct mirror / Native KBM",
+  mappingModeExternalDesc: "Uses Panda, GG Mouse Pro, or Shizuku touch mapping. Mirroring stays unblocked.",
+  mappingModeDirectDesc: "Skips external mappers and sends scrcpy native keyboard and mouse input (-K -M).",
+  directModeBadge: "Direct input",
+  directModeHint: "Native KBM mode without external mapper activation",
   mappingDescription: "Forwards all keyboard and mouse input directly to your phone as native hardware.",
   enabledByDefault: "Enabled",
   virtualDisplayUnavailable: "Independent display mode",
@@ -415,7 +543,7 @@ const en: Record<keyof typeof zh, string> = {
   guideBitrate: "Video bitrate",
   guideBitrateDescription: "More bitrate keeps more detail; use 12–24 Mbps over USB and lower it on weak networks.",
   guideFps: "Max frame rate",
-  guideFpsDescription: "This is a capture ceiling—it cannot create frames the phone or game did not produce.",
+  guideFpsDescription: "This is a capture ceiling: it cannot create frames the phone or game did not produce.",
   guideLatency: "Delay",
   guideLatencyDescription: "Encoding, USB/Wi‑Fi and PC decoding determine delay; reducing resolution and bitrate usually helps most.",
   // Nav tabs
@@ -540,13 +668,13 @@ const en: Record<keyof typeof zh, string> = {
   videoCodecLabel: "Video Codec",
   videoCodecDesc: "H.264 for universal compatibility; H.265 (HEVC) for lower bandwidth & less latency; AV1 for modern hardware.",
   codecAuto: "Auto-detect (Recommended)",
-  codecH264: "H.264 (AVC - Universal)",
-  codecH265: "H.265 (HEVC - Low Latency)",
-  codecAV1: "AV1 (Next-Gen Hardware)",
+  codecH264: "H.264 (AVC, universal)",
+  codecH265: "H.265 (HEVC, lower bitrate)",
+  codecAV1: "AV1 (hardware AV1)",
   videoBufferLabel: "Video Buffer",
-  videoBufferDesc: "0 ms for ultra-low latency eSports mode; 50 ms for smooth buffering.",
-  bufferZero: "0 ms (Ultra-low latency / Gaming)",
-  bufferSmooth: "50 ms (Smooth & stable)",
+  videoBufferDesc: "0 ms for no frame buffer; 50 ms adds buffering for unstable links.",
+  bufferZero: "0 ms (No frame buffer)",
+  bufferSmooth: "50 ms (Buffered playback)",
   preferencesSavedNotice: "Preferences updated",
   audioCodecLabel: "Audio Codec",
   audioCodecDesc: "Opus offers optimal latency and sound fidelity in scrcpy.",
@@ -577,7 +705,117 @@ const en: Record<keyof typeof zh, string> = {
   updateAvailable: "New version v{version} available!",
   downloadAndInstall: "Download & Install Now",
   downloadingUpdate: "Downloading update...",
-  updateInstalledRestart: "Update installed successfully. Restarting...",
+  activationStepAdbInit: "[ADB] Checking connection to device {serial}...",
+  activationStepTarget: "[TARGET] Looking for target keymapper ({target})...",
+  activationStepLaunch: "[APP] Launching keymapper app on Android...",
+  activationStepDaemon: "[DAEMON] Running rootless activation script...",
+  activationFallbackSuccess: "[SUCCESS] {app} activated",
+  activationLogsWaiting: "Starting device communication...",
+  activationProgressAria: "Activation progress",
+  mainNavAria: "Primary navigation",
+  notificationsAria: "Notifications",
+  dismissToast: "Dismiss notification",
+  fpsHudTitle: "Capture FPS reported by scrcpy",
+  sessionLabel: "Session",
+  inactiveLabel: "Inactive",
+  dropsLabel: "drops",
+  skippedLabel: "skipped",
+  thermalElevated: "Elevated",
+  thermalNormal: "Normal",
+  durationLabel: "Duration",
+  warningsLabel: "Warnings",
+  latencyLabel: "Latency",
+  tempLabel: "Temp",
+  usbLabel: "USB",
+  verboseLogsLabel: "Verbose logs (--verbosity=debug)",
+  verboseLogsDesc: "Capture debug output from scrcpy so encoder and decoder names are detected.",
+  bufferZeroShort: "No buffer",
+  bufferJitterShort: "Jitter buffer",
+  appNotInstalled: "App is not installed on the device: {detail}",
+  updateManagedExternally: "Auto-update is not available for this package format. Update via your package manager or GitHub Releases.",
+  updateInstalledRestart: "Update installed. Restart Aether Relay to apply.",
+  invalidInputError: "Invalid input: {detail}",
+  invalidPackageError: "Invalid Android package name: {detail}",
+  wirelessFailedError: "Wireless ADB error: {detail}",
+  tuningFailedError: "Android tuning error: {detail}",
+  wirelessAdbTitle: "Wireless ADB",
+  wirelessAdbBtn: "Wireless",
+  wirelessSubtitle: "Connect via Android 11+ pairing code or classic USB TCP/IP 5555.",
+  wirelessTabPair: "Pair (Android 11+)",
+  wirelessTabConnect: "Connect",
+  wirelessTabTcpip: "USB to Wi-Fi",
+  wirelessDiscoverBtn: "Scan mDNS",
+  wirelessNoServices: "No mDNS wireless debugging services found. Enable Wireless debugging on the phone.",
+  wirelessEndpointLabel: "IP and port",
+  wirelessCodeLabel: "6-digit pairing code",
+  wirelessPairBtn: "Pair",
+  wirelessConnectBtn: "Connect",
+  wirelessDisconnectBtn: "Disconnect",
+  wirelessEnableTcpipBtn: "Enable TCP/IP 5555 and connect",
+  wirelessTcpipHint: "Requires an active USB connection on the same Wi-Fi network.",
+  wirelessPairSuccess: "Paired: {endpoint}",
+  wirelessConnectSuccess: "Connected: {endpoint}",
+  wirelessDisconnectSuccess: "Disconnected: {endpoint}",
+  wirelessTcpipSuccess: "Switched to wireless: {endpoint}",
+  adbReconnectBtn: "Reconnect ADB",
+  adbRestartServerBtn: "Restart ADB server",
+  adbServerRestarted: "ADB server restarted",
+  adbReconnected: "ADB reconnect requested",
+  videoEncoderLabel: "Hardware Encoder",
+  videoEncoderDesc: "List and pick a real MediaCodec encoder on your phone when the default has extra latency.",
+  scanEncodersBtn: "Scan encoders",
+  encoderAuto: "Auto (default)",
+  encodersFound: "Found {count} video encoder(s)",
+  encodersEmpty: "No encoders returned. Check that a device is connected.",
+  keyboardModeLabel: "Keyboard backend",
+  keyboardModeDesc: "UHID emulates a physical keyboard (default); SDK uses Android API; AOA is USB-only.",
+  mouseModeLabel: "Mouse backend",
+  mouseModeDesc: "UHID emulates a physical mouse (default); SDK injects events; AOA is USB-only.",
+  gamepadEnabledLabel: "Gamepad forwarding (--gamepad=uhid)",
+  gamepadEnabledDesc: "Forwards a PC controller to Android as a physical HID gamepad.",
+  virtualDisplayDpiLabel: "Independent display DPI",
+  virtualDisplayPackageLabel: "App package for independent display (optional)",
+  virtualDisplayPackagePlaceholder: "e.g. com.dts.freefiremax",
+  dpiAuto: "Auto",
+  tuningTitle: "Reversible Android Tuning (Rootless)",
+  tuningSubtitle: "Every change records its prior value in a local ledger so you can revert everything.",
+  tuningNoDevice: "Connect and select a device to manage reversible tuning.",
+  tuningRevertAll: "Revert all",
+  tuningReverted: "Restored all recorded settings for this device",
+  tuningAnimationsLabel: "Disable system animations",
+  tuningAnimationsDesc: "Sets window, transition, and animator scales to 0.",
+  tuningFreezerLabel: "Cached apps freezer",
+  tuningFreezerDesc: "Enables global cached_apps_freezer to curb background wakeups.",
+  tuningGamePkgLabel: "Game package name",
+  tuningApplyGameBtn: "Apply game mode",
+  tuningCompileAotBtn: "AOT compile (speed)",
+  tuningGameApplied: "Applied game mode and Doze whitelist for {pkg}",
+  tuningAotDone: "Finished speed compilation for {pkg}",
+  tuningRestrictLabel: "Restrict background",
+  tuningRestrictedBadge: "Restricted",
+  tuningActiveBadge: "Active",
+  mapperFailedError: "Native mapper error: {detail}",
+  mappingModeNative: "Native PC mapper",
+  mappingModeNativeDesc: "Injects touches directly over scrcpy control channel with Linux evdev. No Android mapper app required.",
+  nativeModeBadge: "Native mapper",
+  nativeMapperTitle: "Native Desktop Keymapper",
+  nativeMapperStart: "Start mapper",
+  nativeMapperStop: "Stop mapper",
+  nativeMapperRunning: "Running",
+  nativeMapperStopped: "Stopped",
+  nativeProfileLabel: "Profile",
+  nativePollHzLabel: "Camera polling",
+  nativeSensXLabel: "Sensitivity X",
+  nativeSensYLabel: "Sensitivity Y",
+  nativeGrabInputLabel: "Exclusive grab (EVIOCGRAB)",
+  nativeImportBluestacks: "Import BlueStacks .cfg",
+  nativeImportSuccess: "Imported profile: {name}",
+  nativeSaveProfile: "Save tuning",
+  nativeProfileSaved: "Saved profile: {name}",
+  nativeAddBinding: "Add binding",
+  nativeMiuiWarning: "MIUI/HyperOS detected. Enable USB debugging (Security settings) in Developer options.",
+  nativeEvdevOk: "evdev ready ({count} readable input devices)",
+  nativeBindingsCount: "{count} bindings",
   updateCheckFailed: "Could not check for updates. Try again later.",
   checkForUpdatesDesc: "Check if newer versions of Aether Relay are available on GitHub Releases.",
   tabDiagnostics: "Diagnostics",
@@ -670,6 +908,8 @@ const es: Record<keyof typeof zh, string> = {
   enableUsbDebugging: "Activa la depuración por USB y autoriza este ordenador",
   connected: "Conectado",
   unauthorized: "No autorizado",
+  deviceOffline: "Desconectado",
+  deviceNoPermissions: "Sin permisos",
   unavailable: "No encontrado",
   available: "Disponible",
   mirrorSettings: "Ajustes de transmisión",
@@ -688,8 +928,15 @@ const es: Record<keyof typeof zh, string> = {
   startFullscreen: "Iniciar en pantalla completa",
   alwaysOnTop: "Ventana siempre visible",
   launchPmp: "Abrir el mapeador seleccionado al iniciar espejo",
+  noKeyRepeatLabel: "Desactivar repetición de teclas (--no-key-repeat)",
   turnScreenOff: "Apagar la pantalla del móvil al iniciar",
-  mappingMode: "Modo Mapeo Teclado y Ratón",
+  mappingMode: "Modo de teclado y ratón",
+  mappingModeExternal: "Mapeador Android externo",
+  mappingModeDirect: "Espejo directo / KBM nativo",
+  mappingModeExternalDesc: "Compatible con Panda, GG Mouse Pro y Shizuku. Permite iniciar espejo sin bloqueo.",
+  mappingModeDirectDesc: "Omite mapeadores externos y envía entrada nativa scrcpy (-K -M).",
+  directModeBadge: "Entrada directa",
+  directModeHint: "Modo KBM nativo sin activar mapeador externo",
   mappingDescription: "Usa -K -M y --mouse-bind=++++:++++ enviando todos los clics y teclas como hardware físico.",
   enabledByDefault: "Activo por defecto",
   virtualDisplayUnavailable: "Modo Pantalla Independiente",
@@ -907,7 +1154,117 @@ const es: Record<keyof typeof zh, string> = {
   updateAvailable: "¡Nueva versión v{version} disponible!",
   downloadAndInstall: "Descargar e instalar ahora",
   downloadingUpdate: "Descargando actualización...",
-  updateInstalledRestart: "Actualización instalada con éxito. Reiniciando...",
+  activationStepAdbInit: "[ADB] Verificando conexión con dispositivo {serial}...",
+  activationStepTarget: "[TARGET] Buscando mapeador objetivo ({target})...",
+  activationStepLaunch: "[APP] Lanzando app de mapeo en el dispositivo Android...",
+  activationStepDaemon: "[DAEMON] Ejecutando script de activación sin root...",
+  activationFallbackSuccess: "[SUCCESS] {app} activado",
+  activationLogsWaiting: "Iniciando comunicación con el dispositivo...",
+  activationProgressAria: "Progreso de activación",
+  mainNavAria: "Navegación principal",
+  notificationsAria: "Notificaciones",
+  dismissToast: "Descartar notificación",
+  fpsHudTitle: "FPS de captura reportados por scrcpy",
+  sessionLabel: "Sesión",
+  inactiveLabel: "Inactiva",
+  dropsLabel: "caídos",
+  skippedLabel: "omitidos",
+  thermalElevated: "Elevada",
+  thermalNormal: "Normal",
+  durationLabel: "Duración",
+  warningsLabel: "Avisos",
+  latencyLabel: "Latencia",
+  tempLabel: "Temp",
+  usbLabel: "USB",
+  verboseLogsLabel: "Logs detallados (--verbosity=debug)",
+  verboseLogsDesc: "Captura salida debug de scrcpy para detectar los nombres de encoder y decoder.",
+  bufferZeroShort: "Sin búfer",
+  bufferJitterShort: "Búfer jitter",
+  appNotInstalled: "La aplicación no está instalada en el dispositivo: {detail}",
+  updateManagedExternally: "La actualización automática no está disponible para este paquete. Actualiza desde tu gestor o GitHub Releases.",
+  updateInstalledRestart: "Actualización instalada. Reinicia Aether Relay para aplicarla.",
+  invalidInputError: "Entrada inválida: {detail}",
+  invalidPackageError: "Paquete Android inválido: {detail}",
+  wirelessFailedError: "Error de ADB inalámbrico: {detail}",
+  tuningFailedError: "Error en optimización Android: {detail}",
+  wirelessAdbTitle: "ADB Inalámbrico",
+  wirelessAdbBtn: "Inalámbrico",
+  wirelessSubtitle: "Conecta por código Android 11+ o convierte USB a TCP/IP 5555.",
+  wirelessTabPair: "Emparejar (Android 11+)",
+  wirelessTabConnect: "Conectar",
+  wirelessTabTcpip: "USB a Wi-Fi",
+  wirelessDiscoverBtn: "Buscar mDNS",
+  wirelessNoServices: "No se encontraron servicios mDNS. Activa la Depuración inalámbrica en el móvil.",
+  wirelessEndpointLabel: "IP y puerto",
+  wirelessCodeLabel: "Código de 6 dígitos",
+  wirelessPairBtn: "Emparejar",
+  wirelessConnectBtn: "Conectar",
+  wirelessDisconnectBtn: "Desconectar",
+  wirelessEnableTcpipBtn: "Activar TCP/IP 5555 y conectar",
+  wirelessTcpipHint: "Requiere conexión USB activa en la misma red Wi-Fi.",
+  wirelessPairSuccess: "Emparejado: {endpoint}",
+  wirelessConnectSuccess: "Conectado: {endpoint}",
+  wirelessDisconnectSuccess: "Desconectado: {endpoint}",
+  wirelessTcpipSuccess: "Cambiado a Wi-Fi: {endpoint}",
+  adbReconnectBtn: "Reconectar ADB",
+  adbRestartServerBtn: "Reiniciar servidor ADB",
+  adbServerRestarted: "Servidor ADB reiniciado",
+  adbReconnected: "Reconexión ADB solicitada",
+  videoEncoderLabel: "Encoder de hardware",
+  videoEncoderDesc: "Lista y elige un encoder MediaCodec real del teléfono si el predeterminado añade latencia.",
+  scanEncodersBtn: "Detectar encoders",
+  encoderAuto: "Automático (por defecto)",
+  encodersFound: "Se encontraron {count} encoder(s) de vídeo",
+  encodersEmpty: "No se devolvieron encoders. Comprueba que haya un dispositivo conectado.",
+  keyboardModeLabel: "Backend de teclado",
+  keyboardModeDesc: "UHID emula teclado físico (recomendado); SDK usa API de Android; AOA solo USB.",
+  mouseModeLabel: "Backend de ratón",
+  mouseModeDesc: "UHID emula ratón físico (recomendado); SDK inyecta eventos; AOA solo USB.",
+  gamepadEnabledLabel: "Reenvío de mando (--gamepad=uhid)",
+  gamepadEnabledDesc: "Envía el mando del PC a Android como mando HID físico.",
+  virtualDisplayDpiLabel: "DPI de pantalla independiente",
+  virtualDisplayPackageLabel: "Paquete de app para pantalla independiente (opcional)",
+  virtualDisplayPackagePlaceholder: "ej. com.dts.freefiremax",
+  dpiAuto: "Automático",
+  tuningTitle: "Tuning Android Reversible (Sin Root)",
+  tuningSubtitle: "Cada ajuste guarda el valor previo en un registro local para revertir todo en un clic.",
+  tuningNoDevice: "Conecta y selecciona un dispositivo para gestionar ajustes reversibles.",
+  tuningRevertAll: "Revertir todo",
+  tuningReverted: "Se restauraron todos los ajustes registrados del dispositivo",
+  tuningAnimationsLabel: "Desactivar animaciones",
+  tuningAnimationsDesc: "Pone en 0 window, transition y animator scale.",
+  tuningFreezerLabel: "Congelador de apps en caché",
+  tuningFreezerDesc: "Activa global cached_apps_freezer para reducir despertares en fondo.",
+  tuningGamePkgLabel: "Paquete del juego",
+  tuningApplyGameBtn: "Aplicar modo juego",
+  tuningCompileAotBtn: "Compilar AOT (speed)",
+  tuningGameApplied: "Modo juego y lista blanca Doze aplicados a {pkg}",
+  tuningAotDone: "Compilación speed completada para {pkg}",
+  tuningRestrictLabel: "Restringir fondo",
+  tuningRestrictedBadge: "Restringida",
+  tuningActiveBadge: "Activo",
+  mapperFailedError: "Error de mapeador nativo: {detail}",
+  mappingModeNative: "Mapeador PC nativo",
+  mappingModeNativeDesc: "Inyecta toques por el canal de control scrcpy con evdev en Linux. Sin apps mapeadoras en Android.",
+  nativeModeBadge: "Mapeo nativo",
+  nativeMapperTitle: "Mapeador Nativo de Escritorio",
+  nativeMapperStart: "Iniciar mapeador",
+  nativeMapperStop: "Detener mapeador",
+  nativeMapperRunning: "Activo",
+  nativeMapperStopped: "Detenido",
+  nativeProfileLabel: "Perfil",
+  nativePollHzLabel: "Frecuencia cámara",
+  nativeSensXLabel: "Sensibilidad X",
+  nativeSensYLabel: "Sensibilidad Y",
+  nativeGrabInputLabel: "Captura exclusiva (EVIOCGRAB)",
+  nativeImportBluestacks: "Importar BlueStacks .cfg",
+  nativeImportSuccess: "Perfil importado: {name}",
+  nativeSaveProfile: "Guardar ajustes",
+  nativeProfileSaved: "Perfil guardado: {name}",
+  nativeAddBinding: "Añadir tecla",
+  nativeMiuiWarning: "MIUI/HyperOS detectado. Activa Depuración USB (Ajustes de seguridad) en Opciones de desarrollador.",
+  nativeEvdevOk: "evdev listo ({count} dispositivos de entrada legibles)",
+  nativeBindingsCount: "{count} teclas",
   updateCheckFailed: "No se pudo comprobar actualizaciones. Inténtalo más tarde.",
   checkForUpdatesDesc: "Comprueba si hay nuevas versiones de Aether Relay disponibles en GitHub Releases.",
   tabDiagnostics: "Diagnóstico",
@@ -1025,6 +1382,7 @@ const ERROR_CODES: Record<string, MessageKey> = {
   E_MIRROR_START: "startFailed",
   E_MIRROR_STOP: "stopFailed",
   E_NO_APPS_SELECTED: "noAppsSelected",
+  E_APP_NOT_INSTALLED: "appNotInstalled",
   E_APP_CLOSE: "appCloseFailed",
   E_APP_FOREGROUND: "appForeground",
   E_APP_PROTECTED: "appProtected",
@@ -1034,6 +1392,11 @@ const ERROR_CODES: Record<string, MessageKey> = {
   E_PROCESS_NOT_FOUND: "processMissingError",
   E_PROCESS_TERMINATE: "processTerminateFailed",
   E_NO_SESSION: "noSessionError",
+  E_INVALID_INPUT: "invalidInputError",
+  E_INVALID_PACKAGE: "invalidPackageError",
+  E_WIRELESS_FAILED: "wirelessFailedError",
+  E_TUNING_FAILED: "tuningFailedError",
+  E_MAPPER_FAILED: "mapperFailedError",
   E_INTERNAL: "internalError",
 };
 

@@ -36,6 +36,19 @@ export function TuningCard({ options, setOptions, onApplyBaseline, t }: TuningCa
             <small>{t("forceWaylandDesc")}</small>
           </div>
 
+          {/* Explicit Verbose Debug Logs Toggle */}
+          <div className="tuning-control-item">
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={Boolean(options.verboseLogs)}
+                onChange={(e) => setOptions((o) => ({ ...o, verboseLogs: e.target.checked }))}
+              />
+              <span>{t("verboseLogsLabel")}</span>
+            </label>
+            <small>{t("verboseLogsDesc")}</small>
+          </div>
+
           {/* Video Jitter Buffer Selector */}
           <div className="tuning-control-item">
             <label>
@@ -48,9 +61,9 @@ export function TuningCard({ options, setOptions, onApplyBaseline, t }: TuningCa
                   key={ms}
                   type="button"
                   className={`pill-btn ${options.videoBufferMs === ms || (!options.videoBufferMs && ms === 0) ? "active" : ""}`}
-                  onClick={() => setOptions((o) => ({ ...o, videoBufferMs: ms, verboseLogs: true }))}
+                  onClick={() => setOptions((o) => ({ ...o, videoBufferMs: ms }))}
                 >
-                  {ms} ms {ms === 0 ? "(Zero-delay)" : "(Jitter buffer)"}
+                  {ms} ms ({ms === 0 ? t("bufferZeroShort") : t("bufferJitterShort")})
                 </button>
               ))}
             </div>

@@ -17,9 +17,9 @@ export function BookmarksList({ bookmarks, t }: { bookmarks: StutterBookmark[]; 
                   <small>{bm.timeUtc.slice(11, 19)} UTC</small>
                 </div>
                 <div className="bm-metrics">
-                  <span>Latency: {bm.latencyAtMarkMs ? `${bm.latencyAtMarkMs} ms` : "—"}</span>
-                  <span>Temp: {bm.tempAtMarkC ? `${bm.tempAtMarkC.toFixed(1)} °C` : "—"}</span>
-                  <span>USB: {bm.usbSpeedMbps ? `${bm.usbSpeedMbps} Mbps` : "—"}</span>
+                  <span>{t("latencyLabel")}: {bm.latencyAtMarkMs ? `${bm.latencyAtMarkMs} ms` : "--"}</span>
+                  <span>{t("tempLabel")}: {bm.tempAtMarkC ? `${bm.tempAtMarkC.toFixed(1)} °C` : "--"}</span>
+                  <span>{t("usbLabel")}: {bm.usbSpeedMbps ? `${bm.usbSpeedMbps} Mbps` : "--"}</span>
                 </div>
                 <div className={`bm-state-badge ${bm.state}`}>
                   {bm.state === "collecting"

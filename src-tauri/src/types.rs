@@ -69,11 +69,27 @@ pub(crate) struct MirrorOptions {
     pub(crate) launch_app_package: Option<String>,
     #[serde(default)]
     pub(crate) target_app: Option<String>,
+    /// Input/mapping mode: "external" (Android keymapper) or "direct" (no mapper).
+    #[serde(default)]
+    pub(crate) mapping_mode: Option<String>,
+    /// Disable key repeat events when holding keys in games.
+    #[serde(default)]
+    pub(crate) no_key_repeat: bool,
     #[serde(default)]
     pub(crate) shortcut_mod: Option<String>,
     pub(crate) virtual_display: bool,
     #[serde(default)]
     pub(crate) video_codec: Option<String>,
+    #[serde(default)]
+    pub(crate) video_encoder: Option<String>,
+    #[serde(default)]
+    pub(crate) keyboard_mode: Option<String>,
+    #[serde(default)]
+    pub(crate) mouse_mode: Option<String>,
+    #[serde(default)]
+    pub(crate) gamepad_enabled: bool,
+    #[serde(default)]
+    pub(crate) virtual_display_dpi: Option<u32>,
     #[serde(default)]
     pub(crate) audio_codec: Option<String>,
     #[serde(default)]
@@ -245,6 +261,9 @@ pub(crate) struct TransportDiagnostics {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ScrcpyDiagnostics {
     pub(crate) capture_fps: Option<u32>,
+    pub(crate) fps_p1: Option<u32>,
+    pub(crate) fps_p5: Option<u32>,
+    pub(crate) skipped_frames: u32,
     pub(crate) warning_count: u32,
     pub(crate) observed_dropped_frames: Option<u32>,
     pub(crate) session_duration_ms: u64,
@@ -316,6 +335,37 @@ pub(crate) struct ScrcpyLogEntry {
     pub(crate) source: ScrcpyLogSource,
     pub(crate) level: ScrcpyLogLevel,
     pub(crate) message: String,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct MdnsDevice {
+    pub(crate) name: String,
+    pub(crate) service_type: String,
+    pub(crate) endpoint: String,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct VideoEncoderInfo {
+    pub(crate) codec: String,
+    pub(crate) name: String,
+    pub(crate) hardware: Option<bool>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct TuningState {
+    pub(crate) serial: String,
+    pub(crate) game_package: Option<String>,
+    pub(crate) animations_off: bool,
+    pub(crate) cached_apps_freezer: bool,
+    pub(crate) game_mode_active: bool,
+    pub(crate) standby_active: bool,
+    pub(crate) doze_whitelisted: bool,
+    pub(crate) restricted_packages: Vec<String>,
+    pub(crate) aot_compiled_packages: Vec<String>,
+    pub(crate) has_revertible_changes: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]

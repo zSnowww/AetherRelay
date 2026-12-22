@@ -9,7 +9,10 @@ use crate::types::{DeviceMemoryStats, GameBoostResult, PhoneProcessInfo, PresetA
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
-    sync::{LazyLock, Mutex},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        LazyLock, Mutex,
+    },
     thread,
     time::Duration,
 };
@@ -323,28 +326,51 @@ fn find_best_icon_entry(unzip_list: &str) -> Option<String> {
     candidates.into_iter().map(|(_, path)| path).next()
 }
 
-fn extract_package_icon(adb: &Path, serial: &str, package: &str) -> Option<String> {
-    let output = hidden_command(adb)
-        .args(["-s", serial, "shell", "pm", "path", package])
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let apk_path = stdout
-        .lines()
-        .filter_map(|l| l.trim().strip_prefix("package:"))
-        .find(|p| p.ends_with("base.apk"))
-        .or_else(|| {
-            stdout
-                .lines()
-                .filter_map(|l| l.trim().strip_prefix("package:"))
-                .next()
-        })?;
+fn shell_single_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
+}
 
+fn parse_package_apk_paths(stdout: &str) -> HashMap<String, String> {
+    let mut map: HashMap<String, String> = HashMap::new();
+    for line in stdout.lines() {
+        let Some(rest) = line.trim().strip_prefix("package:") else {
+            continue;
+        };
+        let Some((apk_path, package)) = rest.rsplit_once('=') else {
+            continue;
+        };
+        let package = package.trim();
+        let apk_path = apk_path.trim();
+        if package.is_empty() || apk_path.is_empty() {
+            continue;
+        }
+        let replace = match map.get(package) {
+            None => true,
+            Some(existing) => !existing.ends_with("base.apk") && apk_path.ends_with("base.apk"),
+        };
+        if replace {
+            map.insert(package.to_string(), apk_path.to_string());
+        }
+    }
+    map
+}
+
+fn list_package_apk_paths(adb: &Path, serial: &str) -> HashMap<String, String> {
+    let output = hidden_command(adb)
+        .args(["-s", serial, "shell", "pm", "list", "packages", "-f"])
+        .output();
+    match output {
+        Ok(out) if out.status.success() => {
+            parse_package_apk_paths(&String::from_utf8_lossy(&out.stdout))
+        }
+        _ => HashMap::new(),
+    }
+}
+
+fn extract_package_icon(adb: &Path, serial: &str, apk_path: &str) -> Option<String> {
+    let quoted_apk = shell_single_quote(apk_path);
     let list_output = hidden_command(adb)
-        .args(["-s", serial, "shell", "unzip", "-l", apk_path])
+        .args(["-s", serial, "shell", &format!("unzip -l {quoted_apk}")])
         .output()
         .ok()?;
     if !list_output.status.success() {
@@ -352,13 +378,14 @@ fn extract_package_icon(adb: &Path, serial: &str, package: &str) -> Option<Strin
     }
     let list_str = String::from_utf8_lossy(&list_output.stdout);
     let best_entry = find_best_icon_entry(&list_str)?;
+    let quoted_entry = shell_single_quote(&best_entry);
 
     let exec_out = hidden_command(adb)
         .args([
             "-s",
             serial,
             "exec-out",
-            &format!("unzip -p \"{apk_path}\" \"{best_entry}\""),
+            &format!("unzip -p {quoted_apk} {quoted_entry}"),
         ])
         .output()
         .ok()?;
@@ -382,22 +409,78 @@ fn extract_package_icon(adb: &Path, serial: &str, package: &str) -> Option<Strin
 static ICON_CACHE: LazyLock<Mutex<HashMap<String, String>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
-fn get_package_icon(adb: &Path, serial: &str, package: &str) -> Option<String> {
+fn icon_cache_key(serial: &str, package: &str) -> String {
+    format!("{serial}:{package}")
+}
+
+fn load_icons_parallel(
+    adb: &Path,
+    serial: &str,
+    packages: &[String],
+) -> HashMap<String, Option<String>> {
+    let mut results: HashMap<String, Option<String>> = HashMap::new();
+    let mut missing: Vec<String> = Vec::new();
+
     if let Ok(cache) = ICON_CACHE.lock() {
-        if let Some(icon) = cache.get(package) {
-            return if icon.is_empty() {
-                None
+        for pkg in packages {
+            let key = icon_cache_key(serial, pkg);
+            if let Some(icon) = cache.get(&key) {
+                results.insert(pkg.clone(), (!icon.is_empty()).then(|| icon.clone()));
             } else {
-                Some(icon.clone())
-            };
+                missing.push(pkg.clone());
+            }
+        }
+    } else {
+        missing = packages.to_vec();
+    }
+
+    if missing.is_empty() {
+        return results;
+    }
+
+    let apk_paths = list_package_apk_paths(adb, serial);
+    let to_extract: Vec<(String, String)> = missing
+        .iter()
+        .filter_map(|pkg| apk_paths.get(pkg).map(|p| (pkg.clone(), p.clone())))
+        .collect();
+
+    let extracted_map: Mutex<HashMap<String, Option<String>>> = Mutex::new(HashMap::new());
+    let next_idx = AtomicUsize::new(0);
+    let workers = to_extract.len().clamp(1, 4);
+
+    if !to_extract.is_empty() {
+        thread::scope(|scope| {
+            for _ in 0..workers {
+                let to_extract = &to_extract;
+                let extracted_map = &extracted_map;
+                let next_idx = &next_idx;
+                scope.spawn(move || loop {
+                    let idx = next_idx.fetch_add(1, Ordering::Relaxed);
+                    let Some((pkg, apk_path)) = to_extract.get(idx) else {
+                        break;
+                    };
+                    let icon = extract_package_icon(adb, serial, apk_path);
+                    if let Ok(mut map) = extracted_map.lock() {
+                        map.insert(pkg.clone(), icon);
+                    }
+                });
+            }
+        });
+    }
+
+    let extracted = extracted_map.into_inner().unwrap_or_default();
+    if let Ok(mut cache) = ICON_CACHE.lock() {
+        for pkg in missing {
+            let icon = extracted.get(&pkg).cloned().flatten();
+            cache.insert(
+                icon_cache_key(serial, &pkg),
+                icon.clone().unwrap_or_default(),
+            );
+            results.insert(pkg, icon);
         }
     }
 
-    let extracted = extract_package_icon(adb, serial, package);
-    if let Ok(mut cache) = ICON_CACHE.lock() {
-        cache.insert(package.to_string(), extracted.clone().unwrap_or_default());
-    }
-    extracted
+    results
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -518,6 +601,8 @@ pub(crate) async fn list_phone_processes(
 
         let foreground = foreground_package(&adb, &serial);
         let parsed = parse_phone_processes(&String::from_utf8_lossy(&output.stdout), &all_packages);
+        let pkg_list: Vec<String> = parsed.iter().map(|p| p.package.clone()).collect();
+        let mut icons = load_icons_parallel(&adb, &serial, &pkg_list);
         let processes = parsed
             .into_iter()
             .map(|proc| {
@@ -531,7 +616,7 @@ pub(crate) async fn list_phone_processes(
                     proc.protection_reason
                 };
                 let protected = proc.protected || is_foreground;
-                let icon = get_package_icon(&adb, &serial, &proc.package);
+                let icon = icons.remove(&proc.package).flatten();
                 PhoneProcessInfo {
                     pid: proc.pid,
                     name: display_name_for_package(&proc.package),
@@ -606,24 +691,18 @@ pub(crate) async fn boost_phone_memory(
             .iter()
             .find(|package| !installed.is_empty() && !installed.contains(*package))
         {
-            return Err(format!(
-                "La aplicación {package} no está instalada en el dispositivo."
-            ));
+            return Err(errors::detail(errors::APP_NOT_INSTALLED, package));
         }
         if let Some(ref fg) = protected_foreground_package {
             if requested.iter().any(|package| package == fg) {
-                return Err(format!(
-                    "{fg} está en primer plano y no se puede cerrar desde Game Boost."
-                ));
+                return Err(errors::detail(errors::APP_FOREGROUND, fg));
             }
         }
         if let Some(package) = requested
             .iter()
             .find(|package| protected_package_reason(package).is_some())
         {
-            return Err(format!(
-                "{package} está protegida y no se puede cerrar desde Game Boost."
-            ));
+            return Err(errors::detail(errors::APP_PROTECTED, package));
         }
         let mut stopped_packages = Vec::new();
 
@@ -674,9 +753,7 @@ pub(crate) async fn kill_phone_apps(
             .iter()
             .find(|package| !installed.is_empty() && !installed.contains(*package))
         {
-            return Err(format!(
-                "La aplicación {package} no está instalada en el teléfono."
-            ));
+            return Err(errors::detail(errors::APP_NOT_INSTALLED, package));
         }
         let foreground = foreground_package(&adb, &serial);
         if let Some(ref fg) = foreground {
@@ -697,9 +774,9 @@ pub(crate) async fn kill_phone_apps(
                 .output()
                 .map_err(|e| errors::detail(errors::APP_CLOSE, format!("{package}: {e}")))?;
             if !output.status.success() {
-                return Err(format!(
-                    "No se pudo cerrar {package}: {}",
-                    command_error(&output)
+                return Err(errors::detail(
+                    errors::APP_CLOSE,
+                    format!("{package}: {}", command_error(&output)),
                 ));
             }
         }
@@ -779,6 +856,28 @@ mod tests {
                 .find(|process| process.package == "com.panda.mouse")
                 .unwrap()
                 .protected
+        );
+    }
+
+    #[test]
+    fn shell_single_quote_escapes_embedded_quotes() {
+        assert_eq!(shell_single_quote("/data/app/a b.apk"), "'/data/app/a b.apk'");
+        assert_eq!(shell_single_quote("it's.png"), "'it'\\''s.png'");
+    }
+
+    #[test]
+    fn parse_package_apk_paths_prefers_base_apk() {
+        let raw = "package:/data/app/split.apk=com.example.game\n\
+                   package:/data/app/base.apk=com.example.game\n\
+                   package:/system/app/sys.apk=com.android.sys\n";
+        let map = parse_package_apk_paths(raw);
+        assert_eq!(
+            map.get("com.example.game").map(String::as_str),
+            Some("/data/app/base.apk")
+        );
+        assert_eq!(
+            map.get("com.android.sys").map(String::as_str),
+            Some("/system/app/sys.apk")
         );
     }
 }

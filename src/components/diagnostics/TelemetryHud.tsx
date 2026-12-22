@@ -1,3 +1,4 @@
+import { AlertTriangle } from "lucide-react";
 import type { ProbeStatus, SessionDiagnostics, ThermalStatus } from "../../types";
 import { Sparkline } from "./Sparkline";
 import type { Translator } from "../../i18n";
@@ -23,7 +24,7 @@ function getStatusColor(probeStatus?: ProbeStatus) {
     case "timeout":
       return "#f59e0b";
     default:
-      return "#64748b";
+      return "var(--text-subtle)";
   }
 }
 
@@ -48,7 +49,7 @@ export function TelemetryHud({ session, mirrorRunning, latencyHistory, stutterMa
             <span className="metric-value">
               {session?.transport.adbCommandLatencyMs !== null && session?.transport.adbCommandLatencyMs !== undefined
                 ? `${session.transport.adbCommandLatencyMs} ms`
-                : "—"}
+                : "--"}
             </span>
             {baselineLatency && (
               <span className={`metric-delta ${latencyDelta > 20 ? "bad" : "good"}`}>
@@ -58,7 +59,7 @@ export function TelemetryHud({ session, mirrorRunning, latencyHistory, stutterMa
           </div>
           <div className="hud-sub-metric">
             <span>
-              {t("baselineLatency")}: {baselineLatency ? `${baselineLatency} ms` : "—"}
+              {t("baselineLatency")}: {baselineLatency ? `${baselineLatency} ms` : "--"}
             </span>
             <div className="hud-sparkline">
               <Sparkline data={latencyHistory} color="var(--lime)" marks={stutterMarkIndices} height={24} width={110} />
@@ -71,24 +72,36 @@ export function TelemetryHud({ session, mirrorRunning, latencyHistory, stutterMa
         <div className="hud-card">
           <div className="hud-card-header">
             <span className="hud-label">{t("captureFpsTitle")}</span>
-            <span className="hud-status-dot" style={{ backgroundColor: mirrorRunning ? "var(--lime)" : "#64748b" }} />
+            <span className="hud-status-dot" style={{ backgroundColor: mirrorRunning ? "var(--lime)" : "var(--text-subtle)" }} />
           </div>
           <div className="hud-main-metric">
             <span className="metric-value">
               {session?.scrcpy.captureFps !== null && session?.scrcpy.captureFps !== undefined
                 ? `${session.scrcpy.captureFps} FPS`
-                : "—"}
+                : "--"}
             </span>
+            {(session?.scrcpy.fpsP1 !== null && session?.scrcpy.fpsP1 !== undefined) && (
+              <span className="usb-port-pill" title="1% / 5% low FPS">
+                P1 {session.scrcpy.fpsP1} / P5 {session.scrcpy.fpsP5 ?? "--"}
+              </span>
+            )}
           </div>
           <div className="hud-sub-metric">
             <span>
-              Session: {session?.metadata.sessionId ? `#${session.metadata.sessionId.slice(-6)}` : "Inactive"}
+              {t("sessionLabel")}: {session?.metadata.sessionId ? `#${session.metadata.sessionId.slice(-6)}` : t("inactiveLabel")}
             </span>
-            {session?.scrcpy.observedDroppedFrames !== null && session?.scrcpy.observedDroppedFrames !== undefined && (
-              <span className="badge-warning">
-                {session.scrcpy.observedDroppedFrames} drops
-              </span>
-            )}
+            <span className="hud-fps-counters">
+              {session?.scrcpy.skippedFrames ? (
+                <span className="badge-warning">
+                  {session.scrcpy.skippedFrames} {t("skippedLabel")}
+                </span>
+              ) : null}
+              {session?.scrcpy.observedDroppedFrames !== null && session?.scrcpy.observedDroppedFrames !== undefined && (
+                <span className="badge-warning">
+                  {session.scrcpy.observedDroppedFrames} {t("dropsLabel")}
+                </span>
+              )}
+            </span>
           </div>
           <small className="hud-footnote">{t("captureFpsSubtitle")}</small>
         </div>
@@ -106,7 +119,7 @@ export function TelemetryHud({ session, mirrorRunning, latencyHistory, stutterMa
             <span className="metric-value">
               {session?.device.batteryTempC !== null && session?.device.batteryTempC !== undefined
                 ? `${session.device.batteryTempC.toFixed(1)} °C`
-                : "—"}
+                : "--"}
             </span>
             <span
               className={`thermal-badge ${
@@ -120,7 +133,15 @@ export function TelemetryHud({ session, mirrorRunning, latencyHistory, stutterMa
           </div>
           <div className="hud-sub-metric">
             <span>{t("thermalStatusTitle")}</span>
-            <span>{session?.device.batteryTempC && session.device.batteryTempC > 42 ? "⚠️ Elevated" : "Normal"}</span>
+            <span className="hud-thermal-state">
+              {session?.device.batteryTempC && session.device.batteryTempC > 42 ? (
+                <>
+                  <AlertTriangle size={12} aria-hidden="true" /> {t("thermalElevated")}
+                </>
+              ) : (
+                t("thermalNormal")
+              )}
+            </span>
           </div>
           <small className="hud-footnote">Android dumpsys battery / thermalservice</small>
         </div>
@@ -140,7 +161,7 @@ export function TelemetryHud({ session, mirrorRunning, latencyHistory, stutterMa
                 session?.transport.usbSpeedMbps && session.transport.usbSpeedMbps < 400 ? "bad" : ""
               }`}
             >
-              {session?.transport.usbSpeedMbps ? `${session.transport.usbSpeedMbps} Mbps` : "—"}
+              {session?.transport.usbSpeedMbps ? `${session.transport.usbSpeedMbps} Mbps` : "--"}
             </span>
             {session?.transport.usbPath && <span className="usb-port-pill">{session.transport.usbPath}</span>}
           </div>

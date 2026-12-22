@@ -5,13 +5,20 @@ import type { ToastNotification } from "../types";
 interface ToastContainerProps {
   toasts: ToastNotification[];
   onDismiss: (id: string) => void;
+  ariaLabel?: string;
+  dismissLabel?: string;
 }
 
-export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
+export function ToastContainer({
+  toasts,
+  onDismiss,
+  ariaLabel = "Notifications",
+  dismissLabel = "Dismiss notification",
+}: ToastContainerProps) {
   return (
-    <aside className="toast-viewport" aria-live="polite" aria-label="Notificaciones">
+    <aside className="toast-viewport" aria-live="polite" aria-label={ariaLabel}>
       {toasts.map((toast) => (
-        <ToastItem key={toast.id} toast={toast} onDismiss={onDismiss} />
+        <ToastItem key={toast.id} toast={toast} onDismiss={onDismiss} dismissLabel={dismissLabel} />
       ))}
     </aside>
   );
@@ -20,9 +27,11 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
 function ToastItem({
   toast,
   onDismiss,
+  dismissLabel,
 }: {
   toast: ToastNotification;
   onDismiss: (id: string) => void;
+  dismissLabel: string;
 }) {
   const duration = toast.duration ?? 4500;
   const [progress, setProgress] = useState(100);
@@ -75,9 +84,10 @@ function ToastItem({
           e.stopPropagation();
           onDismiss(toast.id);
         }}
-        title="Descartar"
+        title={dismissLabel}
+        aria-label={dismissLabel}
       >
-        <X size={13} />
+        <X size={13} aria-hidden="true" />
       </button>
 
       {duration > 0 && (
